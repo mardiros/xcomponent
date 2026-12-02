@@ -32,6 +32,11 @@ def IfListStmt(a: list[str], b: str) -> str:
 
 
 @catalog.component
+def IfInListStmt(a: str, lst: list[str]) -> str:
+    return """<>{if a in lst {<>OK</>} else {<>KO</>}}</>"""
+
+
+@catalog.component
 def Haha():
     return "<p>Ha ha!</p>"
 
@@ -86,6 +91,8 @@ def Hint(text: str | None = None) -> str:
         pytest.param(IfComponent(False), ""),
         pytest.param(IfComponent(object()), "<p>Ha ha!</p>"),
         pytest.param(IfComponent(None), ""),
+        pytest.param(IfInListStmt("b", ["a", "b", "c"]), "OK"),
+        pytest.param(IfInListStmt("d", ["a", "b", "c"]), "KO"),
         pytest.param(Hint(), ""),
         pytest.param(Hint("I exist"), "<span>I exist</span>"),
     ],

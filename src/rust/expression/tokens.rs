@@ -50,6 +50,8 @@ pub enum Operator {
     Div,
     And,
     Or,
+    NotIn,
+    In,
     Eq,
     Neq,
     Gt,
@@ -62,19 +64,21 @@ impl FromStr for Operator {
     type Err = OperatorErr;
 
     fn from_str(op: &str) -> Result<Self, Self::Err> {
-        match op {
-            "+" => Ok(Operator::Add),
-            "-" => Ok(Operator::Sub),
-            "*" => Ok(Operator::Mul),
-            "/" => Ok(Operator::Div),
-            "and" => Ok(Operator::And),
-            "or" => Ok(Operator::Or),
-            "==" => Ok(Operator::Eq),
-            "!=" => Ok(Operator::Neq),
-            ">" => Ok(Operator::Gt),
-            "<" => Ok(Operator::Lt),
-            ">=" => Ok(Operator::Gte),
-            "<=" => Ok(Operator::Lte),
+        match op.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["not", "in"] => Ok(Operator::NotIn),
+            ["in"] => Ok(Operator::In),
+            ["and"] => Ok(Operator::And),
+            ["or"] => Ok(Operator::Or),
+            ["+"] => Ok(Operator::Add),
+            ["-"] => Ok(Operator::Sub),
+            ["*"] => Ok(Operator::Mul),
+            ["/"] => Ok(Operator::Div),
+            ["=="] => Ok(Operator::Eq),
+            ["!="] => Ok(Operator::Neq),
+            [">"] => Ok(Operator::Gt),
+            ["<"] => Ok(Operator::Lt),
+            [">="] => Ok(Operator::Gte),
+            ["<="] => Ok(Operator::Lte),
             _ => Err(OperatorErr),
         }
     }
@@ -86,7 +90,12 @@ impl Operator {
             Operator::Or => 1,
             Operator::And => 2,
             Operator::Eq | Operator::Neq => 3,
-            Operator::Gt | Operator::Gte | Operator::Lt | Operator::Lte => 4,
+            Operator::Gt
+            | Operator::Gte
+            | Operator::Lt
+            | Operator::Lte
+            | Operator::In
+            | Operator::NotIn => 4,
             Operator::Add | Operator::Sub => 5,
             Operator::Mul | Operator::Div => 6,
         }
@@ -102,6 +111,8 @@ impl fmt::Display for Operator {
             Operator::Div => "/",
             Operator::And => "and",
             Operator::Or => "or",
+            Operator::In => "in",
+            Operator::NotIn => "not in",
             Operator::Eq => "==",
             Operator::Neq => "!=",
             Operator::Gt => ">",

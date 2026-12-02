@@ -20,19 +20,19 @@ kw_arg    =  { ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
 primary = _{ "(" ~ expression ~ ")" | component | string | integer | boolean | ident }
 
-operator = { "+" | "-" | "*" | "/" | "and" | "or" | "==" | "!=" | ">=" | "<=" | ">" | "<" }
+operator = { "not" ~ whitespace+ ~ "in" | "+" | "-" | "*" | "/" | "and" | "or" | "in" | "==" | "!=" | ">=" | "<=" | ">" | "<" }
 
-boolean =  { "true" | "false" }
-integer = @{ (ASCII_DIGIT | "_")+ }
-dedent_string  = @{
+boolean       =  { "true" | "false" }
+integer       = @{ (ASCII_DIGIT | "_")+ }
+dedent_string = @{
     "\"\"\"" ~ (escape_sequence | !("\"\"\"" | "\\") ~ ANY)* ~ "\"\"\""
-  | "'''"   ~ (escape_sequence | !("'''" | "\\") ~ ANY)* ~ "'''"
+  | "'''" ~ (escape_sequence | !("'''" | "\\") ~ ANY)* ~ "'''"
 }
-normal_string  = @{
+normal_string = @{
     ("\"" ~ (escape_sequence | !("\"" | "\\") ~ ANY)* ~ "\"")
   | ("'" ~ (escape_sequence | !("'" | "\\") ~ ANY)* ~ "'")
 }
-string = _{ dedent_string | normal_string }
+string        = _{ dedent_string | normal_string }
 
 keyword        = { "for" | "in" | "if" | "else" | "not" | "and" | "or" | "let" }
 keyword_spaced = { keyword ~ (whitespace+ | ".") }
@@ -70,9 +70,9 @@ markup_attribute  = _{ markup_attr_name ~ ("=" ~ markup_attr_value)? }
 markup_comment    = _{ "<!--" ~ (!"-->" ~ ANY)* ~ "-->" }
 markup_expression = _{ "{" ~ whitespace* ~ expression ~ whitespace* ~ "}" }
 
-markup_ident                      = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
-markup_namespaced_tag = { markup_ident ~ ("." ~ markup_ident)+ }
-markup_tag_name = { markup_namespaced_tag | markup_ident }
+markup_ident          = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
+markup_namespaced_tag =  { markup_ident ~ ("." ~ markup_ident)+ }
+markup_tag_name       =  { markup_namespaced_tag | markup_ident }
 
 markup_attr_name                  = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ":" | ".")* }
 markup_attr_value                 = @{ markup_string_literal_quote | markup_string_literal_doublequote | markup_expression }

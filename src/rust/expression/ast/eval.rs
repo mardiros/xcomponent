@@ -116,6 +116,61 @@ fn eval_or(l: Literal, r: Literal) -> PyResult<Literal> {
     }
 }
 
+fn literal_equals(a: &Literal, b: &Literal) -> bool {
+    match (a, b) {
+        (Literal::None(()), Literal::None(())) => true,
+        (Literal::Bool(a), Literal::Bool(b)) => a == b,
+        (Literal::Int(a), Literal::Int(b)) => a == b,
+        (Literal::Str(a), Literal::Str(b)) => a == b,
+        (Literal::Uuid(a), Literal::Uuid(b)) => a == b,
+        (Literal::List(a), Literal::List(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| literal_equals(a, b))
+        }
+        _ => false,
+    }
+}
+
+fn raw_eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<bool> {
+    let result = match (l, r) {
+        // List membership
+        (value, Literal::List(items)) => items.iter().any(|item| literal_equals(item, &value)),
+
+        // Dict membership: check keys
+        (Literal::Str(key), Literal::Dict(dict)) => dict.contains_key(&LiteralKey::Str(key)),
+
+        // String membership
+        (Literal::Str(needle), Literal::Str(haystack)) => haystack.contains(&needle),
+
+        // PyObj
+        (value, Literal::Object(obj)) => {
+            if let Some(pyobj) = obj.clone().into_pyobject(py)?.get_item("obj")? {
+                let res = pyobj.call_method1("__contains__", (value.into_pyobject(py)?,))?;
+                res.extract::<bool>()?
+            } else {
+                false
+            }
+        }
+
+        // Unsupported combinations
+        (a, b) => {
+            return Err(PyErr::new::<pyo3::exceptions::PyTypeError, _>(format!(
+                "Cannot evaluate {:?} in {:?}, type mismatch",
+                a, b
+            )));
+        }
+    };
+
+    Ok(result)
+}
+
+fn eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
+    raw_eval_in(py, l, r).map(|b| Literal::Bool(b))
+}
+
+fn eval_not_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
+    raw_eval_in(py, l, r).map(|b| Literal::Bool(!b))
+}
+
 fn eval_raw_eq(l: Literal, r: Literal, op: String) -> PyResult<bool> {
     match (l, r) {
         (Literal::Int(a), Literal::Int(b)) => Ok(a == b),
@@ -225,7 +280,6 @@ pub fn eval_ast<'py>(
                 _ => (),
             }
             let r = eval_ast(py, right, catalog, context)?;
-
             match op {
                 Operator::Add => eval_add(l, r),
                 Operator::Sub => eval_sub(l, r),
@@ -233,6 +287,8 @@ pub fn eval_ast<'py>(
                 Operator::Div => eval_div(l, r),
                 Operator::And => eval_and(l, r),
                 Operator::Or => eval_or(l, r),
+                Operator::In => eval_in(py, l, r),
+                Operator::NotIn => eval_not_in(py, l, r),
                 Operator::Eq => eval_eq(l, r),
                 Operator::Neq => eval_neq(l, r),
                 Operator::Gt => eval_gt(l, r),

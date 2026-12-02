@@ -3,8 +3,8 @@ use std::collections::HashMap;
 
 use pyo3::prelude::*;
 
-use pest::iterators::{Pair, Pairs};
 use pest::Parser;
+use pest::iterators::{Pair, Pairs};
 use pest_derive::Parser;
 
 use crate::markup::tokens::{

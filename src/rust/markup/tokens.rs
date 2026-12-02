@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict, IntoPyObjectExt};
+use pyo3::{IntoPyObjectExt, exceptions::PyValueError, prelude::*, types::PyDict};
 
 use crate::{
     catalog::XCatalog,

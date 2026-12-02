@@ -1,3 +1,7 @@
+## 0.12.1  -  2026-12-02
+
+* Implement "in" and "not in" binary expressions. 
+
 ## 0.12.0  -  2026-11-11
 
 * Upgrade pyo3

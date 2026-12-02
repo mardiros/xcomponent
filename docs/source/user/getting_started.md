@@ -127,7 +127,7 @@ Even if the expression is not Python, it raises a Python exception.
 }
 <Layout head={<HtmlHead title={title} />}>
   <h1>Hello, world!</h1>
-</Layout>
+</Layout>;
 ```
 
 ```jsx
@@ -136,7 +136,7 @@ Even if the expression is not Python, it raises a Python exception.
 }
 <Layout head={<HtmlHead title={title} />} title={title}>
   <h1>Hello, world!</h1>
-</Layout>
+</Layout>;
 ```
 
 In the React world, this is called "props drilling." Components are autonomous;
@@ -243,7 +243,6 @@ HTML tags `<script>` and `<style>` have a special rendering in xcomponent;
 Says differently, it is not possible to generate a javascript function within
 a XComponent expression. **The content of the `<script>` and `<style>` markup
 tag is copied from the template at rendering, not interpreted**.
-
 
 ## XComponent Expression
 
@@ -363,6 +362,19 @@ Also, Python functions can be registered to mitigate or implement complex binary
 | ------ | ---------- | --------------------- | ------------------ | ------------ | --------- |
 | equals | not equals | greater than or equal | less than or equal | greater than | less than |
 
+#### Membership operators
+
+| `in`   | `not in`   |
+| ------ | ---------- |
+| equals | not equals |
+
+Supported containers should include:
+
+- Lists: checks whether an element exists.
+- Dictionaries: checks whether a key exists.
+- Strings: checks whether a substring exists.
+- Python objects: uses Python's membership protocol (`__contains__` method implemented).
+
 #### Priority
 
 The priority of operators follows the mathematical order.
@@ -382,10 +394,10 @@ Example:
 
 ```jsx
 {/* if statement without else */}
-{ if elements > 0 { <Elements elements={elements} /> } }
+{ if "admin" in user.roles { <AdminPanel /> } }
 
 {/* if statement with else */}
-{ if elements > 0 { <Elements elements={elements} /> } else { <Empty/>} }
+{ if "admin" in user.roles { <AdminPanel /> } else { <Forbidden />} }
 ```
 
 Blocks can contain other expressions or markup.

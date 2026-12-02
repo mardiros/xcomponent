@@ -364,9 +364,9 @@ Also, Python functions can be registered to mitigate or implement complex binary
 
 #### Membership operators
 
-| `in`   | `not in`   |
-| ------ | ---------- |
-| equals | not equals |
+| `in`            | `not in`                |
+| --------------- | ----------------------- |
+| membership test | negated membership test |
 
 Supported containers should include:
 

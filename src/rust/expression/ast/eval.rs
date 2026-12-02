@@ -130,7 +130,7 @@ fn literal_equals(a: &Literal, b: &Literal) -> bool {
     }
 }
 
-fn eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
+fn raw_eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<bool> {
     let result = match (l, r) {
         // List membership
         (value, Literal::List(items)) => items.iter().any(|item| literal_equals(item, &value)),
@@ -142,12 +142,14 @@ fn eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
         (Literal::Str(needle), Literal::Str(haystack)) => haystack.contains(&needle),
 
         // PyObj
-        (value, Literal::Object(obj)) => obj
-            .clone()
-            .into_pyobject(py)
-            .unwrap()
-            .contains(value)
-            .unwrap(),
+        (value, Literal::Object(obj)) => {
+            if let Some(pyobj) = obj.clone().into_pyobject(py)?.get_item("obj")? {
+                let res = pyobj.call_method1("__contains__", (value.into_pyobject(py)?,))?;
+                res.extract::<bool>()?
+            } else {
+                false
+            }
+        }
 
         // Unsupported combinations
         (a, b) => {
@@ -158,7 +160,15 @@ fn eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
         }
     };
 
-    Ok(Literal::Bool(result))
+    Ok(result)
+}
+
+fn eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
+    raw_eval_in(py, l, r).map(|b| Literal::Bool(b))
+}
+
+fn eval_not_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<Literal> {
+    raw_eval_in(py, l, r).map(|b| Literal::Bool(!b))
 }
 
 fn eval_raw_eq(l: Literal, r: Literal, op: String) -> PyResult<bool> {
@@ -278,6 +288,7 @@ pub fn eval_ast<'py>(
                 Operator::And => eval_and(l, r),
                 Operator::Or => eval_or(l, r),
                 Operator::In => eval_in(py, l, r),
+                Operator::NotIn => eval_not_in(py, l, r),
                 Operator::Eq => eval_eq(l, r),
                 Operator::Neq => eval_neq(l, r),
                 Operator::Gt => eval_gt(l, r),

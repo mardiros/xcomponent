@@ -4,7 +4,7 @@ use std::fmt;
 use pyo3::exceptions::PyTypeError;
 use pyo3::marker::Python;
 use pyo3::types::{PyBool, PyDict, PyInt, PyList, PyNone, PyString};
-use pyo3::{prelude::*, BoundObject, IntoPyObjectExt};
+use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
 use crate::catalog::XCatalog;
 use crate::markup::tokens::{ToHtml, XNode};

@@ -1,4 +1,4 @@
-use pyo3::{prelude::*, pyclass, pyfunction, pymethods, Bound, PyResult, Python};
+use pyo3::{Bound, PyResult, Python, prelude::*, pyclass, pyfunction, pymethods};
 
 use crate::{
     context::Literal,

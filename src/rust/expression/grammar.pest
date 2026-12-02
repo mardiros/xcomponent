@@ -20,7 +20,7 @@ kw_arg    =  { ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
 primary = _{ "(" ~ expression ~ ")" | component | string | integer | boolean | ident }
 
-operator = { "+" | "-" | "*" | "/" | "and" | "or" | "==" | "!=" | ">=" | "<=" | ">" | "<" }
+operator = { "+" | "-" | "*" | "/" | "and" | "or" | "in" | "==" | "!=" | ">=" | "<=" | ">" | "<" }
 
 boolean =  { "true" | "false" }
 integer = @{ (ASCII_DIGIT | "_")+ }

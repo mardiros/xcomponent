@@ -3,6 +3,19 @@ use crate::expression::tokens::{Operator, UnaryOperator};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
+pub struct ASTMatchArm {
+    pub pattern: ASTPattern,
+    pub body: Box<AST>,
+}
+
+#[derive(Debug, Clone)]
+pub enum ASTPattern {
+    Wildcard,
+    Literal(Literal),
+    Or(Vec<ASTPattern>),
+}
+
+#[derive(Debug, Clone)]
 pub enum AST {
     Variable(String),
     Literal(Literal),
@@ -26,6 +39,10 @@ pub enum AST {
         condition: Box<AST>,
         then_branch: Box<AST>,
         else_branch: Option<Box<AST>>,
+    },
+    MatchStatement {
+        value: Box<AST>,
+        arms: Vec<ASTMatchArm>,
     },
     ForStatement {
         ident: String,

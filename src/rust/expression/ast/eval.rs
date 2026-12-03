@@ -9,7 +9,7 @@ use pyo3::types::{PyDict, PyTuple};
 
 use crate::catalog::XCatalog;
 use crate::context::{Literal, LiteralKey, RenderContext, Truthy};
-use crate::expression::ast::model::AST;
+use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
 use crate::expression::tokens::{ExpressionToken, UnaryOperator};
 use crate::expression::{parser::tokenize, tokens::Operator};
@@ -241,6 +241,18 @@ fn eval_lte(l: Literal, r: Literal) -> PyResult<Literal> {
     return eval_raw_gt(l, r).map(|b| Literal::Bool(!b));
 }
 
+fn pattern_matches(pattern: &ASTPattern, value: &Literal) -> bool {
+    match pattern {
+        ASTPattern::Wildcard => true,
+
+        ASTPattern::Literal(expected) => literal_equals(expected, value),
+
+        ASTPattern::Or(patterns) => patterns
+            .iter()
+            .any(|pattern| pattern_matches(pattern, value)),
+    }
+}
+
 pub fn eval_ast<'py>(
     py: Python<'py>,
     ast: &'py AST,
@@ -454,6 +466,21 @@ pub fn eval_ast<'py>(
                 }
             }
         }
+
+        AST::MatchStatement { value, arms } => {
+            let value = eval_ast(py, value, catalog, context)?;
+
+            for arm in arms {
+                if pattern_matches(&arm.pattern, &value) {
+                    return eval_ast(py, &arm.body, catalog, context);
+                }
+            }
+
+            Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+                "No matching pattern in match statement",
+            ))
+        }
+
         AST::ForStatement {
             ident,
             iterable,

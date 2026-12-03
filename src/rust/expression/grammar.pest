@@ -1,4 +1,4 @@
-expression = { for_expression | if_expression | let_expression | binary_expression | comment_expression }
+expression = { for_expression | if_expression | match_expression | let_expression | binary_expression | comment_expression }
 
 binary_expression = { comment_expression* ~ whitespace* ~ term ~ (whitespace* ~ operator ~ whitespace* ~ term)* }
 
@@ -18,7 +18,15 @@ call_arg  = _{ kw_arg | pos_arg }
 pos_arg   =  { expression }
 kw_arg    =  { ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
-primary = _{ "(" ~ expression ~ ")" | component | string | integer | boolean | ident }
+// none = { "None" }
+
+literal = _{
+    string
+  | integer
+  | boolean // | none
+}
+
+primary = _{ "(" ~ expression ~ ")" | component | literal | ident }
 
 operator = { "not" ~ whitespace+ ~ "in" | "+" | "-" | "*" | "/" | "and" | "or" | "in" | "==" | "!=" | ">=" | "<=" | ">" | "<" }
 
@@ -34,7 +42,7 @@ normal_string = @{
 }
 string        = _{ dedent_string | normal_string }
 
-keyword        = { "for" | "in" | "if" | "else" | "not" | "and" | "or" | "let" }
+keyword        = { "for" | "in" | "if" | "else" | "match" | "not" | "and" | "or" | "let" }
 keyword_spaced = { keyword ~ (whitespace+ | ".") }
 
 ident     =  { !keyword_spaced ~ ident_raw }
@@ -47,7 +55,27 @@ if_expression  = { "if " ~ whitespace* ~ binary_expression ~ whitespace* ~ block
 for_expression = { "for" ~ whitespace+ ~ ident ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~ whitespace* ~ block }
 let_expression = { "let" ~ whitespace+ ~ ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
-block = { whitespace* ~ "{" ~ whitespace* ~ expression ~ whitespace* ~ "}" ~ whitespace* }
+block          = _{ whitespace* ~ "{" ~ whitespace* ~ expression ~ whitespace* ~ "}" ~ whitespace* }
+markup_block   = _{ whitespace* ~ component ~ whitespace* }
+match_arm_body = _{ block | markup_block }
+
+match_expression = {
+    "match" ~ whitespace+ ~ expression ~ whitespace* ~ "{" ~ whitespace* ~ match_arm* ~ "}"
+}
+
+match_arm = {
+    pattern ~ whitespace* ~ "=>" ~ whitespace* ~ match_arm_body
+}
+
+pattern = {
+    primary_pattern ~ (whitespace* ~ "|" ~ whitespace* ~ primary_pattern)*
+}
+
+wildcard_pattern = { "_" }
+primary_pattern  = {
+    wildcard_pattern
+  | literal
+}
 
 comment_expression = _{ "/*" ~ comment ~ "*/" }
 comment            =  { (!"*/" ~ ANY)* }

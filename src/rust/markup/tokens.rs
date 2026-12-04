@@ -330,7 +330,6 @@ impl XNSElement {
     fn get_catalog(&self, context: &RenderContext) -> PyResult<Literal> {
         let rnscatalog = context.get(&LiteralKey::Str(self.namespace.clone()));
         if rnscatalog.is_none() {
-            error!("{:?}", context);
             return Err(PyValueError::new_err(format!(
                 "Reference to unknown catalog {}",
                 self.namespace

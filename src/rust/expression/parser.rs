@@ -154,8 +154,13 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             //     then_pair.into_inner().next().unwrap(),
             // )?);
             let else_branch = if let Some(else_block) = inner.next() {
-                let else_expr = parse_expression_token(else_block.into_inner().next().unwrap())?;
-                Some(Box::new(else_expr))
+                Some(match else_block.as_rule() {
+                    Rule::component => Box::new(parse_expression_token(else_block)?),
+                    Rule::expression => Box::new(parse_expression_token(
+                        else_block.into_inner().next().unwrap(),
+                    )?),
+                    rule => return Err(format!("Unexpected then body: {:?}", rule)),
+                })
             } else {
                 None
             };

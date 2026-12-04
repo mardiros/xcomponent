@@ -50,6 +50,7 @@ def IfSelfClosedComponent(a: bool) -> str:
 def IfComponent(a: Any) -> str:
     return """<>{if a { <p>Ha ha!</p> } }</>"""
 
+
 @catalog.component
 def IfMarkup(a: Any) -> str:
     return """<>{if a: <p>Ha ha!</p>}</>"""

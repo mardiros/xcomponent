@@ -4,10 +4,45 @@ use pyo3::exceptions::PySyntaxError;
 use pyo3::prelude::*;
 
 use crate::context::Literal;
+use crate::expression::ast::model::{ASTMatchArm, ASTPattern};
+use crate::expression::tokens::{MatchArm, MatchArmBody, Pattern};
 use crate::expression::{
     ast::model::AST,
     tokens::{ExpressionToken, PostfixOp},
 };
+
+fn token_pattern_to_ast(pattern: &Pattern) -> Result<ASTPattern, PyErr> {
+    match pattern {
+        Pattern::Wildcard => Ok(ASTPattern::Wildcard),
+
+        Pattern::Boolean(value) => Ok(ASTPattern::Literal(Literal::Bool(value.clone()))),
+        Pattern::Integer(value) => Ok(ASTPattern::Literal(Literal::Int(value.clone()))),
+        Pattern::String(value) => Ok(ASTPattern::Literal(Literal::Str(value.clone()))),
+
+        Pattern::Or(patterns) => {
+            let patterns = patterns
+                .iter()
+                .map(token_pattern_to_ast)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok(ASTPattern::Or(patterns))
+        }
+    }
+}
+
+fn token_match_arm_to_ast(arm: &MatchArm) -> Result<ASTMatchArm, PyErr> {
+    let pattern = token_pattern_to_ast(&arm.pattern)?;
+
+    let body = match &arm.body {
+        MatchArmBody::Block(token) => token_to_ast(&token, 0)?,
+        MatchArmBody::Markup(token) => token_to_ast(&token, 0)?,
+    };
+
+    Ok(ASTMatchArm {
+        pattern,
+        body: Box::new(body),
+    })
+}
 
 pub fn token_to_ast(tok: &ExpressionToken, min_prec: u8) -> Result<AST, PyErr> {
     let ast = match tok {
@@ -45,6 +80,19 @@ pub fn token_to_ast(tok: &ExpressionToken, min_prec: u8) -> Result<AST, PyErr> {
                 None => None,
             },
         }),
+        ExpressionToken::MatchExpression { value, arms } => {
+            let value = token_to_ast(value, 0)?;
+
+            let arms = arms
+                .iter()
+                .map(token_match_arm_to_ast)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok(AST::MatchStatement {
+                value: Box::new(value),
+                arms,
+            })
+        }
         ExpressionToken::ForExpression {
             ident,
             iterable,

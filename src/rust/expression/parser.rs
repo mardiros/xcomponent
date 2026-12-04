@@ -6,7 +6,7 @@ use pest_derive::Parser;
 use pyo3::PyErr;
 use pyo3::exceptions::{PySyntaxError, PyValueError};
 
-use crate::expression::tokens::ExpressionToken;
+use crate::expression::tokens::{ExpressionToken, MatchArm, MatchArmBody, Pattern};
 use crate::markup::parser::parse_markup;
 
 use super::tokens::{PostfixOp, UnaryOperator};
@@ -14,6 +14,66 @@ use super::tokens::{PostfixOp, UnaryOperator};
 #[derive(Parser)]
 #[grammar = "rust/expression/grammar.pest"]
 pub struct ExpressionParser;
+
+fn parse_pattern(pair: Pair<Rule>) -> Result<Pattern, String> {
+    match pair.as_rule() {
+        Rule::pattern => {
+            let patterns = pair
+                .into_inner()
+                .map(parse_pattern)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            if patterns.len() == 1 {
+                Ok(patterns.into_iter().next().unwrap())
+            } else {
+                Ok(Pattern::Or(patterns))
+            }
+        }
+
+        Rule::primary_pattern => {
+            let inner = pair.into_inner().next().unwrap();
+
+            match inner.as_rule() {
+                Rule::integer => {
+                    let value: isize = inner.as_str().parse().unwrap();
+                    Ok(Pattern::Integer(value))
+                }
+                Rule::boolean => {
+                    let value: bool = inner.as_str().parse().unwrap();
+                    Ok(Pattern::Boolean(value))
+                }
+                Rule::normal_string => {
+                    let value = inner.as_str();
+                    let vstr = value[1..value.len() - 1].to_string();
+                    Ok(Pattern::String(vstr))
+                }
+
+                Rule::wildcard_pattern => Ok(Pattern::Wildcard),
+
+                rule => Err(format!("Unexpected pattern: {:?}", rule)),
+            }
+        }
+
+        rule => Err(format!("Unexpected pattern rule: {:?}", rule)),
+    }
+}
+
+fn parse_match_arm(pair: Pair<Rule>) -> Result<MatchArm, String> {
+    let mut inner = pair.into_inner();
+
+    let pattern = parse_pattern(inner.next().unwrap())?;
+    let body = inner.next().unwrap();
+
+    let body = match body.as_rule() {
+        Rule::expression => MatchArmBody::Block(parse_expression_token(body)?),
+
+        Rule::component => MatchArmBody::Markup(parse_expression_token(body)?),
+
+        rule => return Err(format!("Unexpected match arm body: {:?}", rule)),
+    };
+
+    Ok(MatchArm { pattern, body })
+}
 
 fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
     match pair.as_rule() {
@@ -115,6 +175,19 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
                 body,
             })
         }
+
+        Rule::match_expression => {
+            let mut inner = pair.into_inner();
+
+            let value = parse_expression_token(inner.next().unwrap())?;
+            let arms = inner.map(parse_match_arm).collect::<Result<Vec<_>, _>>()?;
+
+            Ok(ExpressionToken::MatchExpression {
+                value: Box::new(value),
+                arms,
+            })
+        }
+
         Rule::let_expression => {
             let mut inner = pair.into_inner();
             let ident = inner.next().unwrap().as_str().to_string();

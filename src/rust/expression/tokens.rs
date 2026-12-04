@@ -135,6 +135,70 @@ pub enum PostfixOp {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct MatchArm {
+    pub pattern: Pattern,
+    pub body: MatchArmBody,
+}
+
+impl std::fmt::Display for MatchArm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} => {}", &self.pattern, &self.body)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum MatchArmBody {
+    Block(ExpressionToken),
+    Markup(ExpressionToken),
+}
+
+impl std::fmt::Display for MatchArmBody {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            MatchArmBody::Block(val) => write!(f, "{}", &val),
+            MatchArmBody::Markup(val) => write!(f, "{}", &val),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Pattern {
+    Wildcard,
+    String(String),
+    Integer(isize),
+    Boolean(bool),
+    // Ident(String),
+    Or(Vec<Pattern>),
+}
+
+impl std::fmt::Display for Pattern {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            Pattern::Boolean(val) => {
+                if *val {
+                    write!(f, "true")
+                } else {
+                    write!(f, "false")
+                }
+            }
+            Pattern::String(val) => write!(f, "{:?}", val),
+            Pattern::Integer(val) => write!(f, "{:?}", val),
+            Pattern::Or(patterns) => {
+                for (i, pattern) in patterns.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, " | ")?;
+                    }
+
+                    write!(f, "{pattern}")?;
+                }
+                Ok(())
+            }
+            Pattern::Wildcard => write!(f, "_"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum ExpressionToken {
     BinaryExpression(Vec<ExpressionToken>),
     UnaryExpression {
@@ -144,7 +208,6 @@ pub enum ExpressionToken {
     Ident(String),
     Operator(Operator),
     String(String),
-    // Uuid(String),
     Integer(isize),
     Boolean(bool),
     XNode(XNode),
@@ -158,6 +221,10 @@ pub enum ExpressionToken {
         ident: String,
         iterable: Box<ExpressionToken>,
         body: Box<ExpressionToken>,
+    },
+    MatchExpression {
+        value: Box<ExpressionToken>,
+        arms: Vec<MatchArm>,
     },
     LetExpression {
         ident: String,
@@ -216,6 +283,14 @@ impl std::fmt::Display for ExpressionToken {
                 body,
             } => write!(f, "for {} in {} {{ {} }}", ident, iterable, body),
             ExpressionToken::LetExpression { ident, expr } => write!(f, "let {} = {}", ident, expr),
+            ExpressionToken::MatchExpression { value, arms } => {
+                write!(
+                    f,
+                    "match {} {{ {} }}",
+                    value,
+                    arms.iter().map(|v| v.to_string()).collect::<String>()
+                )
+            }
             ExpressionToken::Noop => write!(f, ""), // ??
         }
     }

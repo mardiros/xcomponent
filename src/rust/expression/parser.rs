@@ -6,7 +6,7 @@ use pest_derive::Parser;
 use pyo3::PyErr;
 use pyo3::exceptions::{PySyntaxError, PyValueError};
 
-use crate::expression::tokens::{ExpressionToken, MatchArm, MatchArmBody, Pattern};
+use crate::expression::tokens::{ExpressionToken, MatchArm, Pattern};
 use crate::markup::parser::parse_markup;
 
 use super::tokens::{PostfixOp, UnaryOperator};

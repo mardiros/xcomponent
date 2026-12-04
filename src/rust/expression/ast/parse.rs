@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 
 use crate::context::Literal;
 use crate::expression::ast::model::{ASTMatchArm, ASTPattern};
-use crate::expression::tokens::{MatchArm, MatchArmBody, Pattern};
+use crate::expression::tokens::{MatchArm, Pattern};
 use crate::expression::{
     ast::model::AST,
     tokens::{ExpressionToken, PostfixOp},
@@ -33,11 +33,7 @@ fn token_pattern_to_ast(pattern: &Pattern) -> Result<ASTPattern, PyErr> {
 fn token_match_arm_to_ast(arm: &MatchArm) -> Result<ASTMatchArm, PyErr> {
     let pattern = token_pattern_to_ast(&arm.pattern)?;
 
-    let body = match &arm.body {
-        MatchArmBody::Block(token) => token_to_ast(&token, 0)?,
-        MatchArmBody::Markup(token) => token_to_ast(&token, 0)?,
-    };
-
+    let body = token_to_ast(&arm.body, 0)?;
     Ok(ASTMatchArm {
         pattern,
         body: Box::new(body),

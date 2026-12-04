@@ -137,27 +137,12 @@ pub enum PostfixOp {
 #[derive(Debug, Clone, PartialEq)]
 pub struct MatchArm {
     pub pattern: Pattern,
-    pub body: MatchArmBody,
+    pub body: ExpressionToken,
 }
 
 impl std::fmt::Display for MatchArm {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} => {}", &self.pattern, &self.body)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum MatchArmBody {
-    Block(ExpressionToken),
-    Markup(ExpressionToken),
-}
-
-impl std::fmt::Display for MatchArmBody {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match &self {
-            MatchArmBody::Block(val) => write!(f, "{}", &val),
-            MatchArmBody::Markup(val) => write!(f, "{}", &val),
-        }
     }
 }
 

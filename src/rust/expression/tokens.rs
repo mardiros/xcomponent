@@ -142,9 +142,7 @@ pub struct MatchArm {
 
 impl std::fmt::Display for MatchArm {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            _ => write!(f, "TODO"),
-        }
+        write!(f, "{} => {}", &self.pattern, &self.body)
     }
 }
 
@@ -152,6 +150,15 @@ impl std::fmt::Display for MatchArm {
 pub enum MatchArmBody {
     Block(ExpressionToken),
     Markup(ExpressionToken),
+}
+
+impl std::fmt::Display for MatchArmBody {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            MatchArmBody::Block(val) => write!(f, "{}", &val),
+            MatchArmBody::Markup(val) => write!(f, "{}", &val),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -162,6 +169,33 @@ pub enum Pattern {
     Boolean(bool),
     // Ident(String),
     Or(Vec<Pattern>),
+}
+
+impl std::fmt::Display for Pattern {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            Pattern::Boolean(val) => {
+                if *val {
+                    write!(f, "true")
+                } else {
+                    write!(f, "false")
+                }
+            }
+            Pattern::String(val) => write!(f, "{:?}", val),
+            Pattern::Integer(val) => write!(f, "{:?}", val),
+            Pattern::Or(patterns) => {
+                for (i, pattern) in patterns.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, " | ")?;
+                    }
+
+                    write!(f, "{pattern}")?;
+                }
+                Ok(())
+            }
+            Pattern::Wildcard => write!(f, "_"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -277,6 +277,13 @@ fn extract_from_ast(ast: AST) -> PyResult<Vec<ExtractedMessage>> {
                 res.extend(extract_from_ast(*else_branch.unwrap().clone())?);
             }
         }
+
+        AST::MatchStatement { value: _, arms } => {
+            for arm in arms {
+                res.extend(extract_from_ast(*arm.body.clone())?);
+            }
+        }
+
         AST::ForStatement {
             ident: _,
             iterable: _,

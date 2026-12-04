@@ -296,6 +296,52 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
+                match user.status {
+                    "authenticated" =>
+                        <A href={globals.request.route_path('sign_out')} hx-disable>
+                            {globals.pgettext("Sign out header link", "Sign Out")}
+                        </A>
+                    _ =>
+                        <A aria-label={globals.gettext("Sign in link")}
+                            href={globals.request.route_path('sign_in')} hx-disable>
+                            {globals.pgettext("Sign in header link", "Sign in")}
+                        </A>
+                }
+            }
+            </BaseLayout>
+            """,
+            [
+                (
+                    1,
+                    "pgettext",
+                    (
+                        "Sign out header link",
+                        "Sign Out",
+                    ),
+                    empty_comment,
+                ),
+                (
+                    1,
+                    "gettext",
+                    "Sign in link",
+                    empty_comment,
+                ),
+                (
+                    1,
+                    "pgettext",
+                    (
+                        "Sign in header link",
+                        "Sign in",
+                    ),
+                    empty_comment,
+                ),
+            ],
+            id="nested match",
+        ),
+        pytest.param(
+            """
+            <BaseLayout>
+            {
                 for item in menu {
                     <span>{globals.gettext("item {item}",item=item)}</span>
                 }

@@ -51,7 +51,12 @@ ident_raw = _{ (ASCII_ALPHA | "_" | "#") ~ (ASCII_ALPHANUMERIC | "_" | "#")* }
 whitespace      = _{ " " | "\t" | "\n" | "\r" | comment_expression }
 escape_sequence =  { "\\" ~ ("\"" | "'" | "\\" | "n" | "t" | "r") }
 
-if_expression  = { "if " ~ whitespace* ~ binary_expression ~ whitespace* ~ block ~ (whitespace* ~ "else" ~ whitespace* ~ block)? }
+if_block = _{ "if " ~ whitespace* ~ binary_expression ~ whitespace* ~ block ~ (whitespace* ~ "else" ~ whitespace* ~ block)? }
+
+if_markup = _{ "if " ~ whitespace* ~ whitespace* ~ binary_expression ~ whitespace* ~ ":" ~ markup_block ~ (whitespace* ~ "else:" ~ markup_block)? }
+
+if_expression = { if_block | if_markup }
+
 for_expression = { "for" ~ whitespace+ ~ ident ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~ whitespace* ~ block }
 let_expression = { "let" ~ whitespace+ ~ ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 

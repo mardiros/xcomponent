@@ -65,9 +65,7 @@ fn parse_match_arm(pair: Pair<Rule>) -> Result<MatchArm, String> {
     let body = inner.next().unwrap();
 
     let body = match body.as_rule() {
-        Rule::expression => MatchArmBody::Block(parse_expression_token(body)?),
-
-        Rule::component => MatchArmBody::Markup(parse_expression_token(body)?),
+        Rule::component | Rule::expression => MatchArmBody::Block(parse_expression_token(body)?),
 
         rule => return Err(format!("Unexpected match arm body: {:?}", rule)),
     };
@@ -143,10 +141,18 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             let then_pair = inner.next().unwrap(); // block
 
             let condition = Box::new(parse_expression_token(condition_pair)?);
-            let then_branch = Box::new(parse_expression_token(
-                then_pair.into_inner().next().unwrap(),
-            )?);
 
+            let then_branch = match then_pair.as_rule() {
+                Rule::component => Box::new(parse_expression_token(then_pair)?),
+                Rule::expression => Box::new(parse_expression_token(
+                    then_pair.into_inner().next().unwrap(),
+                )?),
+                rule => return Err(format!("Unexpected then body: {:?}", rule)),
+            };
+
+            // let then_branch = Box::new(parse_expression_token(
+            //     then_pair.into_inner().next().unwrap(),
+            // )?);
             let else_branch = if let Some(else_block) = inner.next() {
                 let else_expr = parse_expression_token(else_block.into_inner().next().unwrap())?;
                 Some(Box::new(else_expr))

@@ -65,7 +65,7 @@ fn parse_match_arm(pair: Pair<Rule>) -> Result<MatchArm, String> {
     let body = inner.next().unwrap();
 
     let body = match body.as_rule() {
-        Rule::component | Rule::expression => MatchArmBody::Block(parse_expression_token(body)?),
+        Rule::component | Rule::expression => parse_expression_token(body)?,
 
         rule => return Err(format!("Unexpected match arm body: {:?}", rule)),
     };

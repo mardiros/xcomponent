@@ -55,6 +55,7 @@ def IfComponent(a: Any) -> str:
 def IfMarkup(a: Any) -> str:
     return """<>{if a: <p>Ha ha!</p>}</>"""
 
+
 @catalog.component
 def IfElseMarkup(a: Any) -> str:
     return """<>{if a: <p>ok</p> else: <Haha/>}</>"""

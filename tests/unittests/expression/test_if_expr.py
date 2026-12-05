@@ -52,6 +52,16 @@ def IfComponent(a: Any) -> str:
 
 
 @catalog.component
+def IfMarkup(a: Any) -> str:
+    return """<>{if a: <p>Ha ha!</p>}</>"""
+
+
+@catalog.component
+def IfElseMarkup(a: Any) -> str:
+    return """<>{if a: <p>ok</p> else: <Haha/>}</>"""
+
+
+@catalog.component
 def Hint(text: str | None = None) -> str:
     return """
     <>
@@ -95,6 +105,10 @@ def Hint(text: str | None = None) -> str:
         pytest.param(IfInListStmt("d", ["a", "b", "c"]), "KO"),
         pytest.param(Hint(), ""),
         pytest.param(Hint("I exist"), "<span>I exist</span>"),
+        pytest.param(IfMarkup(True), "<p>Ha ha!</p>", id="true"),
+        pytest.param(IfMarkup(False), "", id="false"),
+        pytest.param(IfElseMarkup(True), "<p>ok</p>", id="ifelse-true"),
+        pytest.param(IfElseMarkup(False), "<p>Ha ha!</p>", id="ifelse-false"),
     ],
 )
 def test_if(result: str, expected: str):

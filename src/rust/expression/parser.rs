@@ -6,7 +6,7 @@ use pest_derive::Parser;
 use pyo3::PyErr;
 use pyo3::exceptions::{PySyntaxError, PyValueError};
 
-use crate::expression::tokens::{ExpressionToken, MatchArm, MatchArmBody, Pattern};
+use crate::expression::tokens::{ExpressionToken, MatchArm, Pattern};
 use crate::markup::parser::parse_markup;
 
 use super::tokens::{PostfixOp, UnaryOperator};
@@ -65,9 +65,7 @@ fn parse_match_arm(pair: Pair<Rule>) -> Result<MatchArm, String> {
     let body = inner.next().unwrap();
 
     let body = match body.as_rule() {
-        Rule::expression => MatchArmBody::Block(parse_expression_token(body)?),
-
-        Rule::component => MatchArmBody::Markup(parse_expression_token(body)?),
+        Rule::component | Rule::expression => parse_expression_token(body)?,
 
         rule => return Err(format!("Unexpected match arm body: {:?}", rule)),
     };
@@ -143,13 +141,26 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             let then_pair = inner.next().unwrap(); // block
 
             let condition = Box::new(parse_expression_token(condition_pair)?);
-            let then_branch = Box::new(parse_expression_token(
-                then_pair.into_inner().next().unwrap(),
-            )?);
 
+            let then_branch = match then_pair.as_rule() {
+                Rule::component => Box::new(parse_expression_token(then_pair)?),
+                Rule::expression => Box::new(parse_expression_token(
+                    then_pair.into_inner().next().unwrap(),
+                )?),
+                rule => return Err(format!("Unexpected then body: {:?}", rule)),
+            };
+
+            // let then_branch = Box::new(parse_expression_token(
+            //     then_pair.into_inner().next().unwrap(),
+            // )?);
             let else_branch = if let Some(else_block) = inner.next() {
-                let else_expr = parse_expression_token(else_block.into_inner().next().unwrap())?;
-                Some(Box::new(else_expr))
+                Some(match else_block.as_rule() {
+                    Rule::component => Box::new(parse_expression_token(else_block)?),
+                    Rule::expression => Box::new(parse_expression_token(
+                        else_block.into_inner().next().unwrap(),
+                    )?),
+                    rule => return Err(format!("Unexpected then body: {:?}", rule)),
+                })
             } else {
                 None
             };
@@ -163,11 +174,18 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
         Rule::for_expression => {
             let mut inner = pair.into_inner();
             let ident = inner.next().unwrap().as_str().to_string();
-            let iterable_expr = inner.next().unwrap();
-            let body_expr = inner.next().unwrap().into_inner().next().unwrap();
 
+            let iterable_expr = inner.next().unwrap();
             let iterable = Box::new(parse_expression_token(iterable_expr)?);
-            let body = Box::new(parse_expression_token(body_expr)?);
+
+            let body_pair = inner.next().unwrap(); // block
+            let body = match body_pair.as_rule() {
+                Rule::component => Box::new(parse_expression_token(body_pair)?),
+                Rule::expression => Box::new(parse_expression_token(
+                    body_pair.into_inner().next().unwrap(),
+                )?),
+                rule => return Err(format!("Unexpected then body: {:?}", rule)),
+            };
 
             Ok(ExpressionToken::ForExpression {
                 ident,

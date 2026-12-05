@@ -1,3 +1,7 @@
+## 0.13.0  -  2026-12-05
+
+* Introduce Markup type to prevent XSS injection. 
+
 ## 0.12.3  -  2026-12-05
 
 * Hotfix rendering of python simple types subtypes such as ByteSize from pydantic. 

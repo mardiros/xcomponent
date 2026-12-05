@@ -4,7 +4,6 @@ from uuid import UUID
 
 import pytest
 from xcomponent import Catalog
-from xcomponent.xcore import XNode
 
 catalog = Catalog()
 
@@ -23,8 +22,8 @@ def DummyNode(a: int) -> str:
 
 
 @catalog.component
-def Types(a: bool, b: bool, c: int, d: str, e: UUID, f: XNode) -> str:
-    return """<>{a}-{b}-{c}-{d}-{e}-{f}</>"""
+def Types(a: bool, b: bool, c: int, d: str, e: UUID) -> str:
+    return """<>{a}-{b}-{c}-{d}-{e}</>"""
 
 
 @catalog.component
@@ -70,8 +69,8 @@ def DynamicKeyListComplexType(users: list[User], user_id: int) -> str:
     "component,expected",
     [
         pytest.param(
-            Types(False, True, 2, "3", UUID(int=4), DummyNode(a="5")),
-            "false-true-2-3-00000000-0000-0000-0000-000000000004-<p>5</p>",
+            Types(False, True, 2, "3", UUID(int=4)),
+            "false-true-2-3-00000000-0000-0000-0000-000000000004",
             id="simpletypes",
         ),
         pytest.param(

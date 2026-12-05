@@ -1,3 +1,7 @@
+## 0.12.3  -  2026-12-05
+
+* Hotfix rendering of python simple types subtypes such as ByteSize from pydantic. 
+
 ## 0.12.2  -  2026-12-05
 
 * Introduce a `match` keyword for pattern matching inside templates.

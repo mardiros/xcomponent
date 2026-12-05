@@ -545,7 +545,11 @@ impl XExpression {
         catalog: &XCatalog,
         context: &mut RenderContext,
     ) -> PyResult<Literal> {
-        eval_expression(py, self.expression(), catalog, context)
+        let res = eval_expression(py, self.expression(), catalog, context)?;
+        match res {
+            Literal::Str(s) => Ok(Literal::Markup(s)),
+            _ => Ok(res),
+        }
     }
 }
 

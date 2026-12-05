@@ -223,7 +223,7 @@ impl ToHtml for Literal {
         catalog: &XCatalog,
         context: &mut RenderContext,
     ) -> PyResult<String> {
-        debug!("Rendering {:?}", self);
+        debug!("Rendering Literal {:?}", self);
         match self {
             Literal::None(_) => Ok("".to_string()),
             Literal::Bool(b) => Ok(format!("{}", b)),

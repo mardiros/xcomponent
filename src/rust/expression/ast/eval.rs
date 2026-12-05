@@ -22,6 +22,14 @@ fn eval_add(l: Literal, r: Literal) -> PyResult<Literal> {
         (Literal::Bool(a), Literal::Int(b)) => Ok(Literal::Int(a as isize + b)),
         (Literal::Bool(a), Literal::Bool(b)) => Ok(Literal::Int(a as isize + b as isize)),
         (Literal::Str(a), Literal::Str(b)) => Ok(Literal::Str(a + &b)),
+
+        (Literal::Markup(a), Literal::Markup(b)) => Ok(Literal::Markup(a + &b)),
+        (Literal::Markup(a), Literal::Str(b)) => {
+            Ok(Literal::Markup(a + &html_escape::encode_text(&b)))
+        }
+        (Literal::Str(a), Literal::Markup(b)) => Ok(Literal::Markup(
+            html_escape::encode_text(&a).to_string() + &b,
+        )),
         (a, b) => Err(PyErr::new::<pyo3::exceptions::PyTypeError, _>(format!(
             "Cannot add {:?} + {:?}, type mismatch",
             a, b
@@ -48,12 +56,16 @@ fn eval_mul(l: Literal, r: Literal) -> PyResult<Literal> {
         (Literal::Int(a), Literal::Bool(b)) => Ok(Literal::Int(a * b as isize)),
         (Literal::Bool(a), Literal::Int(b)) => Ok(Literal::Int(a as isize * b)),
         (Literal::Bool(a), Literal::Bool(b)) => Ok(Literal::Int(a as isize * b as isize)),
-        (Literal::Str(a), Literal::Int(b)) => Ok(Literal::Str(if b > 0 {
-            a.repeat(b as usize)
-        } else {
-            "".to_string()
-        })),
-        (Literal::Str(a), Literal::Bool(b)) => Ok(Literal::Str(a.repeat(b as usize))),
+        (Literal::Str(a), Literal::Int(b)) | (Literal::Markup(a), Literal::Int(b)) => {
+            Ok(Literal::Str(if b > 0 {
+                a.repeat(b as usize)
+            } else {
+                "".to_string()
+            }))
+        }
+        (Literal::Str(a), Literal::Bool(b)) | (Literal::Markup(a), Literal::Bool(b)) => {
+            Ok(Literal::Str(a.repeat(b as usize)))
+        }
         (a, b) => Err(PyErr::new::<pyo3::exceptions::PyTypeError, _>(format!(
             "Cannot multiply {:?} * {:?}, type mismatch",
             a, b
@@ -122,6 +134,11 @@ fn literal_equals(a: &Literal, b: &Literal) -> bool {
         (Literal::Bool(a), Literal::Bool(b)) => a == b,
         (Literal::Int(a), Literal::Int(b)) => a == b,
         (Literal::Str(a), Literal::Str(b)) => a == b,
+        (Literal::Markup(a), Literal::Markup(b)) => a == b,
+
+        (Literal::Str(a), Literal::Markup(b)) => &html_escape::encode_text(&a).to_string() == b,
+        (Literal::Markup(a), Literal::Str(b)) => a == &html_escape::encode_text(&b).to_string(),
+
         (Literal::Uuid(a), Literal::Uuid(b)) => a == b,
         (Literal::List(a), Literal::List(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| literal_equals(a, b))
@@ -136,10 +153,13 @@ fn raw_eval_in<'py>(py: Python<'py>, l: Literal, r: Literal) -> PyResult<bool> {
         (value, Literal::List(items)) => items.iter().any(|item| literal_equals(item, &value)),
 
         // Dict membership: check keys
-        (Literal::Str(key), Literal::Dict(dict)) => dict.contains_key(&LiteralKey::Str(key)),
+        (Literal::Str(key), Literal::Dict(dict)) | (Literal::Markup(key), Literal::Dict(dict)) => {
+            dict.contains_key(&LiteralKey::Str(key))
+        }
 
         // String membership
-        (Literal::Str(needle), Literal::Str(haystack)) => haystack.contains(&needle),
+        (Literal::Str(needle), Literal::Str(haystack))
+        | (Literal::Markup(needle), Literal::Markup(haystack)) => haystack.contains(&needle),
 
         // PyObj
         (value, Literal::Object(obj)) => {
@@ -178,6 +198,9 @@ fn eval_raw_eq(l: Literal, r: Literal, op: String) -> PyResult<bool> {
         (Literal::Bool(a), Literal::Int(b)) => Ok(a as isize == b),
         (Literal::Bool(a), Literal::Bool(b)) => Ok(a == b),
         (Literal::Str(a), Literal::Str(b)) => Ok(a == b),
+        (Literal::Markup(a), Literal::Markup(b)) => Ok(a == b),
+        (Literal::Markup(a), Literal::Str(b)) => Ok(a == html_escape::encode_text(b.as_str())),
+        (Literal::Str(a), Literal::Markup(b)) => Ok(html_escape::encode_text(a.as_str()) == b),
         (Literal::Uuid(a), Literal::Uuid(b)) => Ok(a == b),
         (Literal::None(()), Literal::None(())) => Ok(true),
         (Literal::None(()), _) => Ok(false),
@@ -259,17 +282,20 @@ pub fn eval_ast<'py>(
     catalog: &XCatalog,
     context: &mut RenderContext,
 ) -> Result<Literal, PyErr> {
-    // error!(":::::::");
-    // error!("{:?}", ast);
+    error!(":::::::");
+    error!("{:?}", ast);
     match ast {
-        AST::Literal(lit) => Ok(lit.clone()),
-
+        AST::Literal(lit) => match lit {
+            Literal::Str(s) => Ok(Literal::Markup(html_escape::encode_text(s).to_string())),
+            _ => Ok(lit.clone()),
+        },
         AST::Unary { op, expr } => {
             let value = eval_ast(py, expr, catalog, context)?;
             match (op, value) {
                 (UnaryOperator::Not, Literal::Bool(b)) => Ok(Literal::Bool(!b)),
                 (UnaryOperator::Not, Literal::Int(i)) => Ok(Literal::Bool(i == 0)),
-                (UnaryOperator::Not, Literal::Str(s)) => Ok(Literal::Bool(s.len() == 0)),
+                (UnaryOperator::Not, Literal::Str(s))
+                | (UnaryOperator::Not, Literal::Markup(s)) => Ok(Literal::Bool(s.len() == 0)),
                 (UnaryOperator::Not, other) => Err(PyErr::new::<pyo3::exceptions::PyTypeError, _>(
                     format!("Cannot apply 'not' to {:?}", other),
                 )),
@@ -326,7 +352,7 @@ pub fn eval_ast<'py>(
                 Some(Literal::XNode(ref node)) => {
                     debug!("Rendering node from expression with context {:?}", context);
                     let resp = catalog.render_node(py, node, context);
-                    resp.map(|markup| Literal::Str(markup))
+                    resp.map(|markup| Literal::Markup(markup))
                 }
                 None => {
                     if let Some(_) = catalog.functions().get(name) {
@@ -361,6 +387,9 @@ pub fn eval_ast<'py>(
 
                     Literal::downcast(py, item)
                 }
+                Literal::Str(s) => Ok(Literal::Markup(
+                    html_escape::encode_text(s.as_str()).to_string(),
+                )),
                 _ => {
                     let item = base.into_py(py).getattr(field)?;
                     Literal::downcast(py, item)

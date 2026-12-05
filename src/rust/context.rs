@@ -112,9 +112,7 @@ pub enum Literal {
 impl Literal {
     pub fn downcast<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> Result<Self, PyErr> {
         if value.cast::<PyAny>()?.get_type().name()? == "str" {
-            return Ok(Literal::Markup(
-                html_escape::encode_text(value.to_string().as_str()).to_string(),
-            ));
+            return Ok(Literal::Str(value.to_string()));
         } else if value.cast::<PyAny>()?.get_type().name()? == "Markup" {
             return Ok(Literal::Markup(value.to_string()));
         } else if value.cast::<PyAny>()?.get_type().name()? == "bool" {

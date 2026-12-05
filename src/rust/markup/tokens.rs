@@ -194,6 +194,8 @@ impl ToHtml for XElement {
     ) -> PyResult<String> {
         let mut result = String::new();
 
+        let py_markup = py.import("markupsafe")?.getattr("Markup")?;
+
         match catalog.get(py, self.name()) {
             Some(py_template) => {
                 debug!("Rendering template {}", py_template);
@@ -215,21 +217,26 @@ impl ToHtml for XElement {
                     if let XNode::Expression(ref expression) = attrnode {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
-                        node_attrs.set_item(name, node_attr_v.into_py(py))?;
+                        match node_attr_v {
+                            Literal::Markup(s) => {
+                                node_attrs.set_item(name, py_markup.call1((s,))?)?
+                            }
+                            _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
+                        }
                     } else {
                         node_attrs.set_item(
                             name,
-                            Literal::Str(catalog.render_node(py, &attrnode, context)?),
+                            py_markup.call1((catalog.render_node(py, &attrnode, context)?,))?,
                         )?;
                     }
                 }
-                debug!("Rendered node_attrs {:?}", node_attrs);
                 if self.children().len() > 0 {
                     let mut childchildren = String::new();
                     for child in self.children() {
                         childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
                     }
-                    node_attrs.set_item("children", childchildren)?;
+                    error!("Children {:?}", childchildren);
+                    node_attrs.set_item("children", py_markup.call1((childchildren,))?)?;
                 }
 
                 let mut shadow_context = context.shadow();
@@ -347,6 +354,7 @@ impl ToHtml for XNSElement {
     ) -> PyResult<String> {
         let mut result = String::new();
         let nscatalog = self.get_catalog(&context)?;
+        let py_markup = py.import("markupsafe")?.getattr("Markup")?;
         match &nscatalog {
             Literal::Object(o) => {
                 // result.push_str(format!("{:?}", nscatalog).as_str());
@@ -369,11 +377,16 @@ impl ToHtml for XNSElement {
                     if let XNode::Expression(ref expression) = attrnode {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
-                        node_attrs.set_item(name, node_attr_v.into_py(py))?;
+                        match node_attr_v {
+                            Literal::Markup(s) => {
+                                node_attrs.set_item(name, py_markup.call1((s,))?)?
+                            }
+                            _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
+                        }
                     } else {
                         node_attrs.set_item(
                             name,
-                            Literal::Str(catalog.render_node(py, &attrnode, context)?),
+                            py_markup.call1((catalog.render_node(py, &attrnode, context)?,))?,
                         )?;
                     }
                 }
@@ -383,7 +396,7 @@ impl ToHtml for XNSElement {
                     for child in self.children() {
                         childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
                     }
-                    node_attrs.set_item("children", childchildren)?;
+                    node_attrs.set_item("children", py_markup.call1((childchildren,))?)?;
                 }
 
                 let mut shadow_context = context.shadow();
@@ -545,11 +558,7 @@ impl XExpression {
         catalog: &XCatalog,
         context: &mut RenderContext,
     ) -> PyResult<Literal> {
-        let res = eval_expression(py, self.expression(), catalog, context)?;
-        match res {
-            Literal::Str(s) => Ok(Literal::Markup(s)),
-            _ => Ok(res),
-        }
+        eval_expression(py, self.expression(), catalog, context)
     }
 }
 

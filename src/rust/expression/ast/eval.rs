@@ -282,8 +282,6 @@ pub fn eval_ast<'py>(
     catalog: &XCatalog,
     context: &mut RenderContext,
 ) -> Result<Literal, PyErr> {
-    error!(":::::::");
-    error!("{:?}", ast);
     match ast {
         AST::Literal(lit) => match lit {
             Literal::Str(s) => Ok(Literal::Markup(html_escape::encode_text(s).to_string())),
@@ -534,7 +532,7 @@ pub fn eval_ast<'py>(
                         res.push_str(item.to_html(py, catalog, context)?.as_str());
                         context.pop()
                     }
-                    Ok(Literal::Str(res))
+                    Ok(Literal::Markup(res))
                 }
                 _ => Err(PyTypeError::new_err(format!(
                     "{} {:?} is not iterable",

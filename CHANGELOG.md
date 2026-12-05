@@ -1,3 +1,7 @@
+## 0.13.1  -  2026-12-05
+
+* Use markupsafe for Markup type. 
+
 ## 0.13.0  -  2026-12-05
 
 * Introduce Markup type to prevent XSS injection. 

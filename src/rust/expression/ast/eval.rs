@@ -317,6 +317,7 @@ pub fn eval_ast<'py>(
                 Some(Literal::Bool(v)) => Ok(Literal::Bool(v.clone())),
                 Some(Literal::Int(v)) => Ok(Literal::Int(v.clone())),
                 Some(Literal::Str(v)) => Ok(Literal::Str(v.clone())),
+                Some(Literal::Markup(v)) => Ok(Literal::Markup(v.clone())),
                 Some(Literal::Callable(v)) => Ok(Literal::Callable(v.clone())),
                 Some(Literal::Uuid(v)) => Ok(Literal::Uuid(v.clone())),
                 Some(Literal::List(v)) => Ok(Literal::List(v.clone())),

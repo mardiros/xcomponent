@@ -1,3 +1,8 @@
+## 0.12.2  -  2026-12-05
+
+* Introduce a `match` keyword for pattern matching inside templates.
+* Introduce new syntax using semicolon for `if` and `for` loop.
+
 ## 0.12.1  -  2026-12-02
 
 * Implement "in" and "not in" binary expressions. 

@@ -357,6 +357,7 @@ pub fn eval_ast<'py>(
                 Literal::Object(o) => {
                     // only string here. maybe callable
                     let item = o.obj().getattr(py, field)?.into_bound(py);
+
                     Literal::downcast(py, item)
                 }
                 _ => {

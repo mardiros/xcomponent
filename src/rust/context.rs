@@ -110,12 +110,12 @@ pub enum Literal {
 
 impl Literal {
     pub fn downcast<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> Result<Self, PyErr> {
-        if let Ok(v) = value.cast::<PyString>() {
-            return Ok(Literal::Str(v.to_string()));
-        } else if let Ok(v) = value.cast::<PyBool>() {
-            return Ok(Literal::Bool(v.extract::<bool>()?));
-        } else if let Ok(v) = value.cast::<PyInt>() {
-            return Ok(Literal::Int(v.extract::<isize>()?));
+        if value.cast::<PyAny>()?.get_type().name()? == "str" {
+            return Ok(Literal::Str(value.to_string()));
+        } else if value.cast::<PyAny>()?.get_type().name()? == "bool" {
+            return Ok(Literal::Bool(value.extract::<bool>()?));
+        } else if value.cast::<PyAny>()?.get_type().name()? == "int" {
+            return Ok(Literal::Int(value.extract::<isize>()?));
         } else if let Ok(_) = value.cast::<PyNone>() {
             return Ok(Literal::None(()));
         } else if let Ok(v) = value.extract::<XNode>() {

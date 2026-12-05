@@ -45,6 +45,7 @@ dev = [
     "bs4>=0.0.2",
     "fastlifeweb >=0.37,<1",
     "mypy >=1.16.0,<2",
+    "pydantic>=2.11.10,<3",
     "pytest >=8.3.5,<9",
 ]
 docs = [

@@ -6,8 +6,9 @@ from functools import wraps
 from types import ModuleType
 from typing import Any, overload
 
+from markupsafe import Markup
+
 from xcomponent.xcore import (
-    Markup,
     RenderContext,
     XCatalog,
     XNode,

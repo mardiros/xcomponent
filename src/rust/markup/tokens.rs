@@ -6,7 +6,6 @@ use crate::{
     catalog::XCatalog,
     context::{Literal, LiteralKey, RenderContext},
     expression::ast::eval::eval_expression,
-    markup::markup::PyMarkup,
 };
 
 pub trait ToHtml {
@@ -195,6 +194,8 @@ impl ToHtml for XElement {
     ) -> PyResult<String> {
         let mut result = String::new();
 
+        let py_markup = py.import("markupsafe")?.getattr("Markup")?;
+
         match catalog.get(py, self.name()) {
             Some(py_template) => {
                 debug!("Rendering template {}", py_template);
@@ -217,13 +218,15 @@ impl ToHtml for XElement {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
                         match node_attr_v {
-                            Literal::Markup(s) => node_attrs.set_item(name, PyMarkup::new(s))?,
+                            Literal::Markup(s) => {
+                                node_attrs.set_item(name, py_markup.call1((s,))?)?
+                            }
                             _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
                         }
                     } else {
                         node_attrs.set_item(
                             name,
-                            PyMarkup::new(catalog.render_node(py, &attrnode, context)?),
+                            py_markup.call1((catalog.render_node(py, &attrnode, context)?,))?,
                         )?;
                     }
                 }
@@ -232,7 +235,7 @@ impl ToHtml for XElement {
                     for child in self.children() {
                         childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
                     }
-                    node_attrs.set_item("children", PyMarkup::new(childchildren))?;
+                    node_attrs.set_item("children", py_markup.call1((childchildren,))?)?;
                 }
 
                 let mut shadow_context = context.shadow();
@@ -350,6 +353,7 @@ impl ToHtml for XNSElement {
     ) -> PyResult<String> {
         let mut result = String::new();
         let nscatalog = self.get_catalog(&context)?;
+        let py_markup = py.import("markupsafe")?.getattr("Markup")?;
         match &nscatalog {
             Literal::Object(o) => {
                 // result.push_str(format!("{:?}", nscatalog).as_str());
@@ -373,13 +377,15 @@ impl ToHtml for XNSElement {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
                         match node_attr_v {
-                            Literal::Markup(s) => node_attrs.set_item(name, PyMarkup::new(s))?,
+                            Literal::Markup(s) => {
+                                node_attrs.set_item(name, py_markup.call1((s,))?)?
+                            }
                             _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
                         }
                     } else {
                         node_attrs.set_item(
                             name,
-                            PyMarkup::new(catalog.render_node(py, &attrnode, context)?),
+                            py_markup.call1((catalog.render_node(py, &attrnode, context)?,))?,
                         )?;
                     }
                 }
@@ -389,7 +395,7 @@ impl ToHtml for XNSElement {
                     for child in self.children() {
                         childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
                     }
-                    node_attrs.set_item("children", PyMarkup::new(childchildren))?;
+                    node_attrs.set_item("children", py_markup.call1((childchildren,))?)?;
                 }
 
                 let mut shadow_context = context.shadow();

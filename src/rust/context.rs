@@ -3,7 +3,7 @@ use std::fmt;
 
 use pyo3::exceptions::PyTypeError;
 use pyo3::marker::Python;
-use pyo3::types::{PyBool, PyDict, PyInt, PyList, PyNone, PyString};
+use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
 use crate::catalog::XCatalog;

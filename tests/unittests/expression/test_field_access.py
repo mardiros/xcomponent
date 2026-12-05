@@ -1,8 +1,7 @@
 from typing import Any
 
-from xcomponent import Catalog, XNode
-
-catalog = Catalog()
+import pytest
+from xcomponent import Catalog, Component, XNode
 
 
 class DummyObject:
@@ -15,37 +14,50 @@ class DummyObject:
         return "a dummy title"
 
 
-@catalog.component
-def Article(globals: Any):
-    return """
-    <div>{globals.dummy.type}</div>
-    """
+@pytest.fixture(autouse=True)
+def Article(catalog: Catalog):
+
+    @catalog.component
+    def Article(globals: Any):
+        return """
+        <div>{globals.dummy.type}</div>
+        """
+
+    return Article
 
 
-@catalog.component
-def HtmlHead(title: str = "") -> str:
-    """
-    Component to render the root html head tag.
-    """
-    return """
-        <head>
-            <title>{title}</title>
-        </head>
-    """
+@pytest.fixture(autouse=True)
+def HtmlHead(catalog: Catalog):
+    @catalog.component
+    def HtmlHead(title: str = "") -> str:
+        """
+        Component to render the root html head tag.
+        """
+        return """
+            <head>
+                <title>{title}</title>
+            </head>
+        """
+
+    return HtmlHead
 
 
-@catalog.component
-def Page(head: XNode):
-    return """
-    <html>{head}<body><Article /></body></html>
-    """
+@pytest.fixture(autouse=True)
+def Page(catalog: Catalog):
+    @catalog.component
+    def Page(head: XNode):
+        return """
+        <html>{head}<body><Article /></body></html>
+        """
+
+    return Page
 
 
-def test_render_property():
+def test_render_property(Article: Component):
     assert Article(globals={"dummy": DummyObject()}) == "<div>Dummy</div>"
 
 
-def test_render_nested_property():
+def test_render_nested_property(catalog: Catalog):
     assert catalog.render(
         "<Page head={<HtmlHead title={globals.dummy.title}/>}/>",
         globals={"dummy": DummyObject()},

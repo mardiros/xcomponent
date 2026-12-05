@@ -174,11 +174,18 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
         Rule::for_expression => {
             let mut inner = pair.into_inner();
             let ident = inner.next().unwrap().as_str().to_string();
-            let iterable_expr = inner.next().unwrap();
-            let body_expr = inner.next().unwrap().into_inner().next().unwrap();
 
+            let iterable_expr = inner.next().unwrap();
             let iterable = Box::new(parse_expression_token(iterable_expr)?);
-            let body = Box::new(parse_expression_token(body_expr)?);
+
+            let body_pair = inner.next().unwrap(); // block
+            let body = match body_pair.as_rule() {
+                Rule::component => Box::new(parse_expression_token(body_pair)?),
+                Rule::expression => Box::new(parse_expression_token(
+                    body_pair.into_inner().next().unwrap(),
+                )?),
+                rule => return Err(format!("Unexpected then body: {:?}", rule)),
+            };
 
             Ok(ExpressionToken::ForExpression {
                 ident,

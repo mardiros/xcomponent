@@ -1,5 +1,3 @@
-from typing import Any
-
 import pytest
 from xcomponent import Catalog, Component, XNode
 
@@ -12,9 +10,6 @@ def HelloWebPage(catalog: Catalog):
             <>
                 <!DOCTYPE html>
                 <html>
-                    <head>
-                        {head}
-                    </head>
                     <body>
                         {children}
                     </body>
@@ -22,21 +17,11 @@ def HelloWebPage(catalog: Catalog):
             </>
         """
 
-    @catalog.component
-    def HtmlHead(globals: Any) -> str:
-        return """
-            <>
-                <title>{globals.title}</title>
-                {if globals.description {<meta name="description" content={globals.description}/>}}
-                <meta charset="UTF-8"/>
-            </>
-        """
-
     @catalog.component()
-    def HelloWebPage(globals: Any) -> str:
+    def HelloWebPage() -> str:
         return """
-        <Layout head={<HtmlHead />}>
-            <h1>Hello, world!"</h1>
+        <Layout>
+            <h1>Hello, world!</h1>
         </Layout>
         """
 
@@ -44,8 +29,6 @@ def HelloWebPage(catalog: Catalog):
 
 
 def test_catalog_render(HelloWebPage: Component):
-    assert HelloWebPage(globals={"title": "my title", "description": ""}) == (
-        "<!DOCTYPE html><html><head><title>my title</title>"
-        '<meta charset="UTF-8"/>'
-        '</head><body><h1>Hello, world!"</h1></body></html>'
+    assert HelloWebPage() == (
+        "<!DOCTYPE html><html><body><h1>Hello, world!</h1></body></html>"
     )

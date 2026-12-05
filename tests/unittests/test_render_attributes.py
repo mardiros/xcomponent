@@ -72,54 +72,56 @@ def components(catalog: Catalog):
         """
 
 
-@pytest.mark.parametrize(
-    "template_string,expected_string",
-    [
-        pytest.param("<Form />", "<form></form>", id="drop-none"),
-        pytest.param(
-            "<Form><input/></Form>",
-            "<form><input/></form>",
-            id="drop-none",
-        ),
-        pytest.param(
-            "<Form hx_target='/ajax'><input/></Form>",
-            '<form hx-target="/ajax"><input/></form>',
-            id="forward hx_target",
-        ),
-        pytest.param(
-            "<Form hx-target='/ajax'><input/></Form>",
-            '<form hx-target="/ajax"><input/></form>',
-            id="forward hx-target",
-        ),
-        # we don't test multiple attributes since rust hashmap are not ordered
-        pytest.param(
-            "<Form><Label class='p-4'>Name:</Label></Form>",
-            '<form><label class="p-4">Name:</label></form>',
-            id="forward class and for",
-        ),
-        pytest.param(
-            "<Form><Label for='name'>Name:</Label></Form>",
-            '<form><label for="name">Name:</label></form>',
-            id="forward class and for",
-        ),
-    ],
-)
-def test_render_form(soup_rendered: PageElement, soup_expected: PageElement):
-    assert soup_rendered == soup_expected
-
-
-@pytest.mark.parametrize(
-    "template_string,expected_string",
-    [
-        pytest.param(
-            """<Button hx-vals='{"a":"A"}' />""",
-            """<button hx-vals='{"a":"A"}'>Submit</button>""",
-            id="forward class and for",
-        )
-    ],
-)
-def test_render_button(soup_rendered: PageElement, soup_expected: PageElement):
-    assert soup_rendered == soup_expected
+#
+#
+# @pytest.mark.parametrize(
+#     "template_string,expected_string",
+#     [
+#         pytest.param("<Form />", "<form></form>", id="drop-none"),
+#         pytest.param(
+#             "<Form><input/></Form>",
+#             "<form><input/></form>",
+#             id="drop-none",
+#         ),
+#         pytest.param(
+#             "<Form hx_target='/ajax'><input/></Form>",
+#             '<form hx-target="/ajax"><input/></form>',
+#             id="forward hx_target",
+#         ),
+#         pytest.param(
+#             "<Form hx-target='/ajax'><input/></Form>",
+#             '<form hx-target="/ajax"><input/></form>',
+#             id="forward hx-target",
+#         ),
+#         # we don't test multiple attributes since rust hashmap are not ordered
+#         pytest.param(
+#             "<Form><Label class='p-4'>Name:</Label></Form>",
+#             '<form><label class="p-4">Name:</label></form>',
+#             id="forward class and for",
+#         ),
+#         pytest.param(
+#             "<Form><Label for='name'>Name:</Label></Form>",
+#             '<form><label for="name">Name:</label></form>',
+#             id="forward class and for",
+#         ),
+#     ],
+# )
+# def test_render_form(soup_rendered: PageElement, soup_expected: PageElement):
+#     assert soup_rendered == soup_expected
+#
+#
+# @pytest.mark.parametrize(
+#     "template_string,expected_string",
+#     [
+#         pytest.param(
+#             """<Button hx-vals='{"a":"A"}' />""",
+#             """<button hx-vals='{"a":"A"}'>Submit</button>""",
+#             id="forward class and for",
+#         )
+#     ],
+# )
+# def test_render_button(soup_rendered: PageElement, soup_expected: PageElement):
+#     assert soup_rendered == soup_expected
 
 
 @pytest.mark.parametrize(

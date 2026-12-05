@@ -100,6 +100,7 @@ pub enum Literal {
     Bool(bool),
     Int(isize),
     Str(String),
+    Markup(String),
     Uuid(String), // Uuid type does not support IntoPyObject
     XNode(XNode),
     List(Vec<Literal>),
@@ -112,6 +113,8 @@ impl Literal {
     pub fn downcast<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> Result<Self, PyErr> {
         if value.cast::<PyAny>()?.get_type().name()? == "str" {
             return Ok(Literal::Str(value.to_string()));
+        } else if value.cast::<PyAny>()?.get_type().name()? == "Markup" {
+            return Ok(Literal::Markup(value.to_string()));
         } else if value.cast::<PyAny>()?.get_type().name()? == "bool" {
             return Ok(Literal::Bool(value.extract::<bool>()?));
         } else if value.cast::<PyAny>()?.get_type().name()? == "int" {
@@ -159,6 +162,7 @@ impl Literal {
             }
             Literal::Int(v) => v.clone().into_pyobject(py).unwrap().into_any(),
             Literal::Str(v) => v.clone().into_pyobject(py).unwrap().into_any(),
+            Literal::Markup(v) => v.clone().into_pyobject(py).unwrap().into_any(),
             Literal::XNode(v) => v.clone().into_pyobject(py).unwrap().into_any(),
             Literal::List(v) => {
                 let vals = v
@@ -191,10 +195,11 @@ impl Literal {
 impl Truthy for Literal {
     fn is_truthy(&self) -> bool {
         match self {
-            Literal::None(_s) => false,
+            Literal::None(_) => false,
             Literal::Bool(bool) => bool.clone(),
             Literal::Int(i) => *i != 0,
             Literal::Str(s) => !s.is_empty(),
+            Literal::Markup(s) => !s.is_empty(),
             Literal::Uuid(_) => true,
             Literal::XNode(_) => true,
             Literal::Callable(_) => true,
@@ -218,12 +223,13 @@ impl ToHtml for Literal {
         catalog: &XCatalog,
         context: &mut RenderContext,
     ) -> PyResult<String> {
-        debug!("Rendering {:?}", self);
+        debug!("Rendering Literal {:?}", self);
         match self {
             Literal::None(_) => Ok("".to_string()),
             Literal::Bool(b) => Ok(format!("{}", b)),
             Literal::Int(i) => Ok(format!("{}", i)),
-            Literal::Str(s) => Ok(format!("{}", s)),
+            Literal::Str(s) => Ok(html_escape::encode_text(s).to_string()),
+            Literal::Markup(s) => Ok(format!("{}", s)),
             Literal::Callable(s) => Ok(format!("{}()", s)),
             Literal::Uuid(uuid) => Ok(format!(
                 "{}-{}-{}-{}-{}",

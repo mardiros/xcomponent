@@ -30,9 +30,8 @@ def Home(catalog: Catalog):
         return """
             <div>
             {
-            for page in globals.pages {
-                <Excerpt page={page} />
-            }
+                for page in globals.pages:
+                    <Excerpt page={page} />
             }
             </div>
         """

@@ -191,7 +191,7 @@ impl Literal {
 impl Truthy for Literal {
     fn is_truthy(&self) -> bool {
         match self {
-            Literal::None(_s) => false,
+            Literal::None(_) => false,
             Literal::Bool(bool) => bool.clone(),
             Literal::Int(i) => *i != 0,
             Literal::Str(s) => !s.is_empty(),

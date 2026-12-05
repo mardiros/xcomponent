@@ -7,6 +7,7 @@ from types import ModuleType
 from typing import Any, overload
 
 from xcomponent.xcore import (
+    Markup,
     RenderContext,
     XCatalog,
     XNode,
@@ -126,7 +127,7 @@ class Catalog:
                             break
                 for key, typ in template.params.items():
                     if typ is XNode:
-                        kwargs[key] = self._catalog.render(kwargs[key])
+                        kwargs[key] = Markup(self._catalog.render(kwargs[key]))
 
                 context.push(kwargs)
                 return self._catalog.render_node(template.node, context)

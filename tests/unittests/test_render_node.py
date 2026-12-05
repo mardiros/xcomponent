@@ -155,11 +155,31 @@ def test_render_whitespace(catalog: Catalog):
     )
 
 
-def test_render_children_param(catalog: Catalog, Layout: Component):
+@pytest.mark.parametrize(
+    "template,expected",
+    [
+        pytest.param(
+            '<HtmlHead title="happy world" />',
+            '<title>happy world</title><meta charset="UTF-8"/>',
+        ),
+        pytest.param(
+            """
+                <Layout head={<HtmlHead title="happy world" />}>
+                    <H1 title="Hello, world!" />
+                </Layout>
+            """,
+            "<!DOCTYPE html><html><head>"
+            '<title>happy world</title><meta charset="UTF-8"/></head>'
+            "<body><h1>Hello, world!</h1></body></html>",
+        ),
+    ],
+)
+def test_render_children_param(catalog: Catalog, template: str, expected: str):
     # ensure we cam remder the HtmlHead before continuing
-    assert catalog.render('<HtmlHead title="happy world" />') == (
-        '<title>happy world</title><meta charset="UTF-8"/>'
-    )
+    assert catalog.render(template) == expected
+
+
+def test_render_children_param_layout(catalog: Catalog, Layout: Component):
 
     result = (
         "<!DOCTYPE html><html><head>"

@@ -6,6 +6,7 @@ use crate::{
     catalog::XCatalog,
     context::{Literal, LiteralKey, RenderContext},
     expression::ast::eval::eval_expression,
+    markup::markup::PyMarkup,
 };
 
 pub trait ToHtml {
@@ -215,21 +216,23 @@ impl ToHtml for XElement {
                     if let XNode::Expression(ref expression) = attrnode {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
-                        node_attrs.set_item(name, node_attr_v.into_py(py))?;
+                        match node_attr_v {
+                            Literal::Markup(s) => node_attrs.set_item(name, PyMarkup::new(s))?,
+                            _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
+                        }
                     } else {
                         node_attrs.set_item(
                             name,
-                            Literal::Str(catalog.render_node(py, &attrnode, context)?),
+                            PyMarkup::new(catalog.render_node(py, &attrnode, context)?),
                         )?;
                     }
                 }
-                debug!("Rendered node_attrs {:?}", node_attrs);
                 if self.children().len() > 0 {
                     let mut childchildren = String::new();
                     for child in self.children() {
                         childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
                     }
-                    node_attrs.set_item("children", childchildren)?;
+                    node_attrs.set_item("children", PyMarkup::new(childchildren))?;
                 }
 
                 let mut shadow_context = context.shadow();
@@ -369,11 +372,14 @@ impl ToHtml for XNSElement {
                     if let XNode::Expression(ref expression) = attrnode {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
-                        node_attrs.set_item(name, node_attr_v.into_py(py))?;
+                        match node_attr_v {
+                            Literal::Markup(s) => node_attrs.set_item(name, PyMarkup::new(s))?,
+                            _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
+                        }
                     } else {
                         node_attrs.set_item(
                             name,
-                            Literal::Str(catalog.render_node(py, &attrnode, context)?),
+                            PyMarkup::new(catalog.render_node(py, &attrnode, context)?),
                         )?;
                     }
                 }
@@ -383,7 +389,7 @@ impl ToHtml for XNSElement {
                     for child in self.children() {
                         childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
                     }
-                    node_attrs.set_item("children", childchildren)?;
+                    node_attrs.set_item("children", PyMarkup::new(childchildren))?;
                 }
 
                 let mut shadow_context = context.shadow();

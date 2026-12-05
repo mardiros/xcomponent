@@ -69,7 +69,7 @@ match_expression = {
 }
 
 match_arm = {
-    pattern ~ whitespace* ~ "=>" ~ whitespace* ~ match_arm_body
+    pattern ~ whitespace* ~ ":" ~ whitespace* ~ match_arm_body
 }
 
 pattern = {

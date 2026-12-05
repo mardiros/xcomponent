@@ -297,11 +297,11 @@ empty_comment: list[str] = []
             <BaseLayout>
             {
                 match user.status {
-                    "authenticated" =>
+                    "authenticated":
                         <A href={globals.request.route_path('sign_out')} hx-disable>
                             {globals.pgettext("Sign out header link", "Sign Out")}
                         </A>
-                    _ =>
+                    _:
                         <A aria-label={globals.gettext("Sign in link")}
                             href={globals.request.route_path('sign_in')} hx-disable>
                             {globals.pgettext("Sign in header link", "Sign in")}

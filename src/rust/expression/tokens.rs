@@ -142,7 +142,7 @@ pub struct MatchArm {
 
 impl std::fmt::Display for MatchArm {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} => {}", &self.pattern, &self.body)
+        write!(f, "{}: {}", &self.pattern, &self.body)
     }
 }
 

@@ -30,20 +30,20 @@ def MatchStmt(role: str | int) -> str:
         <>
         {
             match role {
-                "admin" => <Haha/>
-                42 => <EasterEgg/>
-                true => <TrustMe/>
-                "expression inside" => {
+                "admin": <Haha/>
+                42: <EasterEgg/>
+                true: <TrustMe/>
+                "expression inside": {
                     <>
                         <Haha/>
                         <EasterEgg/>
                     </>
                 }
-                "diamond inside" => <>
+                "diamond inside": <>
                         <Haha/>
                         <Haha/>
                     </>
-                _ => <Forbidden/>
+                _: <Forbidden/>
             }
         }
         </>

@@ -19,7 +19,7 @@ def StoragePage(catalog: Catalog):
             <dd>{storage.name}</dd>
 
             <dt>size</dt>
-            <dd>{storage.size.human_readable(separator="\u00A0")}</dd>
+            <dd>{storage.size.human_readable(separator="\u00a0")}</dd>
         </dl>
         """
 
@@ -28,5 +28,5 @@ def StoragePage(catalog: Catalog):
 
 def test_catalog_render(StoragePage: Component):
     assert StoragePage(Storage(name="disk", size=ByteSize(2**16))) == (
-        "<dl><dt>name</dt><dd>disk</dd><dt>size</dt><dd>64.0\u00A0KiB</dd></dl>"
+        "<dl><dt>name</dt><dd>disk</dd><dt>size</dt><dd>64.0\u00a0KiB</dd></dl>"
     )

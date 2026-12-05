@@ -386,9 +386,10 @@ The parenthesis, such as **( _condition_ )** can be used to override the priorit
 
 ### If Syntax
 
-The `if` syntax is the Rust syntax.
-It means that the binary expression is not enclosed by parentheses, and blocks
-are enclosed by curly braces.
+Their are 2 construction for the if operator,
+
+the first `if` syntax, like the Rust syntax, as a binary expression,
+not enclosed by parentheses, a block enclosed by curly braces.
 
 Example:
 
@@ -400,11 +401,28 @@ Example:
 { if "admin" in user.roles { <AdminPanel /> } else { <Forbidden />} }
 ```
 
-Blocks can contain other expressions or markup.
+The alternate kind of block, inspired by python cannot contains other
+expression, it can only include a markup element.
+
+T
+```jsx
+{/* if statement without else */}
+{ if "admin" in user.roles: <AdminPanel/> }
+
+{/* if statement with else */}
+{
+  if "admin" in user.roles:
+    <AdminPanel />
+  else:
+    <Forbidden /> 
+}
+```
 
 ### For Syntax
 
-The `for` syntax is the Rust syntax.
+The `for` syntax has too form, one like the Rust syntax,
+that authorize to have a a full expression, using `{}`.
+Or if there is only one markup statement, the `:` can be used.
 
 Example:
 
@@ -414,19 +432,27 @@ Example:
 
 {/* for statement applied to Python dict */}
 {for k in my_dict { <Item key={k} value={my_dict[k]}/>}}
+
+
+{/* alternative syntax to for statement for markup body only. */}
+{for x in my_list: <Item item={x}/>}
 ```
 
-Blocks can contain other expressions or markup.
+### Match Syntax
 
-````{important}
-this is not python code, you can do
+For pattern matching, the match keyword is used like this:
+
 ```jsx
 {
- /* ❌ this is wrong */
- if x in my_list { <hr/> }
+  match user.role {
+    "admin": <AdminPanel/>
+    "operator": <OperatorPanel/>
+    _: <Forbidden/>
+  }
 }
 ```
-````
+
+Note that match arms can be blocks too using curly braces.
 
 ### Let Syntax
 
@@ -453,4 +479,24 @@ Example:
 {let y = if (x >= 1) {"Yes"} else {"No"}}
 {/* display the value */}
 {y}
+```
+
+
+### I18n support
+
+XComponent supports i18n using babel, babel helpers has to be registered
+in the `globals` special context to be available everywhere.
+
+XComponent provide a babel extractor to generate a .pot files from the
+templates.
+
+The babel mapping file like `extraction.ini` here has to be created like this
+and provide to the `extract` pybabel subcommand.
+
+```{ini}
+[xcomponent: path/to/templates/**.py]
+```
+
+```
+pybabel extract --output template.pot --mapping=extraction.ini
 ```

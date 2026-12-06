@@ -1,3 +1,8 @@
+## 0.13.2  -  2026-12-06
+
+* Fix rendering issue on postfix operatation.
+* Remove markupsafe and keep our own markup type since we don't need operation here.
+
 ## 0.13.1  -  2026-12-05
 
 * Use markupsafe for Markup type. 

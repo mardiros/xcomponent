@@ -287,6 +287,15 @@ pub fn eval_ast<'py>(
             Literal::Str(s) => Ok(Literal::Markup(html_escape::encode_text(s).to_string())),
             _ => Ok(lit.clone()),
         },
+        AST::Block(expressions) => {
+            let mut result: Vec<Literal> = Vec::new();
+
+            for expression in expressions {
+                result.push(eval_ast(py, expression, catalog, context)?);
+            }
+
+            Ok(Literal::List(result))
+        }
         AST::Unary { op, expr } => {
             let value = eval_ast(py, expr, catalog, context)?;
             match (op, value) {

@@ -1,4 +1,4 @@
-expression = { for_expression | if_expression | match_expression | let_expression | binary_expression | comment_expression }
+expression = { block_expression | for_expression | if_expression | match_expression | let_expression | binary_expression | comment_expression }
 
 block_expression = { whitespace* ~ "{" ~ whitespace* ~ expression_sequence ~ whitespace* ~ "}" ~ whitespace* }
 

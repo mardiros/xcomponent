@@ -11,260 +11,339 @@ class Person:
     name: str
 
 
-catalog = Catalog()
+@pytest.fixture(autouse=True)
+def AddOp(catalog: Catalog):
+    @catalog.component
+    def AddOp(a: int | bool | str, b: int | bool | str) -> str:
+        return """<>{a + b}</>"""
+
+    return AddOp
 
 
-@catalog.component
-def AddOp(a: int | bool | str, b: int | bool | str) -> str:
-    return """<>{a + b}</>"""
-
-
-@catalog.component
-def HelloWorld(person: Person | None) -> str:
-    return """
+@pytest.fixture(autouse=True)
+def HelloWorld(catalog: Catalog) -> Component:
+    @catalog.component
+    def HelloWorld(person: Person | None) -> str:
+        return """
         <>Hello { if person and person.name {<>{person.name}</>} else {<>World</>} }!</>
     """
 
+    return HelloWorld
 
-@catalog.component
-def LazyOr(person: Person | None, person2: Person | None) -> str:
-    return """
+
+@pytest.fixture(autouse=True)
+def LazyOr(catalog: Catalog) -> Component:
+    @catalog.component
+    def LazyOr(person: Person | None, person2: Person | None) -> str:
+        return """
         <>Hello { person and person.name or person2.name }!</>
     """
 
-
-@catalog.component
-def Button(
-    children: XNode,
-    type: Literal["submit", "button", "reset"] = "submit",
-    id: str | None = None,
-    name: str = "action",
-    value: str = "submit",
-    hx_target: str | None = None,
-) -> str:
-    return """
-    <button
-        type={type}
-        name={name}
-        value={value}
-        id={id}
-        hx-target={hx_target}
-        >
-        {children}
-    </button>
-    """
+    return LazyOr
 
 
-@catalog.component
-def ExprAttr(id: str) -> str:
-    return """<Button id={id} name={id + "-btn"} hx-target={'#' + id}>X</Button>"""
+@pytest.fixture(autouse=True)
+def Button(catalog: Catalog) -> Component:
+    @catalog.component
+    def Button(
+        children: XNode,
+        type: Literal["submit", "button", "reset"] = "submit",
+        id: str | None = None,
+        name: str = "action",
+        value: str = "submit",
+        hx_target: str | None = None,
+    ) -> str:
+        return """
+        <button
+            type={type}
+            name={name}
+            value={value}
+            id={id}
+            hx-target={hx_target}
+            >
+            {children}
+        </button>
+        """
+
+    return Button
 
 
-@catalog.component
-def SubOp(a: int | bool | str, b: int | bool) -> str:
-    return """<>{a - b}</>"""
+@pytest.fixture(autouse=True)
+def ExprAttr(catalog: Catalog) -> Component:
+    @catalog.component
+    def ExprAttr(id: str) -> str:
+        return """<Button id={id} name={id + "-btn"} hx-target={'#' + id}>X</Button>"""
+
+    return ExprAttr
 
 
-@catalog.component
-def MulOp(a: int | bool | str, b: int | bool) -> str:
-    return """<>{a * b}</>"""
+@pytest.fixture(autouse=True)
+def SubOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def SubOp(a: int | bool | str, b: int | bool) -> str:
+        return """<>{a - b}</>"""
+
+    return SubOp
 
 
-@catalog.component
-def DivOp(a: int | bool | str, b: int | bool | str) -> str:
-    return """<>{a / b}</>"""
+@pytest.fixture(autouse=True)
+def MulOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def MulOp(a: int | bool | str, b: int | bool) -> str:
+        return """<>{a * b}</>"""
+
+    return MulOp
 
 
-@catalog.component
-def AddMany(a: int | bool | str, b: int | bool | str, c: int | bool | str) -> str:
-    return """<>{a + b + c}</>"""
+@pytest.fixture(autouse=True)
+def DivOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def DivOp(a: int | bool | str, b: int | bool | str) -> str:
+        return """<>{a / b}</>"""
+
+    return DivOp
 
 
-@catalog.component
-def ComponsedOp(a: int, b: int, c: int) -> str:
-    return """<>{(a + b) * c}</>"""
+@pytest.fixture(autouse=True)
+def AddMany(catalog: Catalog) -> Component:
+    @catalog.component
+    def AddMany(a: int | bool | str, b: int | bool | str, c: int | bool | str) -> str:
+        return """<>{a + b + c}</>"""
+
+    return AddMany
 
 
-@catalog.component
-def ComponsedOp2(a: int, b: int, c: int) -> str:
-    return """<>{c * (a + b) }</>"""
+@pytest.fixture(autouse=True)
+def ComponsedOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def ComponsedOp(a: int, b: int, c: int) -> str:
+        return """<>{(a + b) * c}</>"""
+
+    return ComponsedOp
 
 
-@catalog.component
-def PriorityOp(a: int, b: int, c: int) -> str:
-    return """<>{a + b*c}</>"""
+@pytest.fixture(autouse=True)
+def ComponsedOp2(catalog: Catalog) -> Component:
+    @catalog.component
+    def ComponsedOp2(a: int, b: int, c: int) -> str:
+        return """<>{c * (a + b) }</>"""
+
+    return ComponsedOp2
 
 
-@catalog.component
-def PriorityOp2(a: int, b: int, c: int) -> str:
-    return """<>{a*b + c}</>"""
+@pytest.fixture(autouse=True)
+def PriorityOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def PriorityOp(a: int, b: int, c: int) -> str:
+        return """<>{a + b*c}</>"""
+
+    return PriorityOp
+
+
+@pytest.fixture(autouse=True)
+def PriorityOp2(catalog: Catalog) -> Component:
+    @catalog.component
+    def PriorityOp2(a: int, b: int, c: int) -> str:
+        return """<>{a*b + c}</>"""
+
+    return PriorityOp2
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(AddOp(4, 2), "6", id="add int"),
-        pytest.param(AddOp(13, 5), "18", id="add int-2"),
-        pytest.param(AddOp(True, 2), "3", id="add bool and int"),
-        pytest.param(AddOp(True, False), "1", id="add true-false"),
-        pytest.param(AddOp(False, False), "0", id="add false-false"),
-        pytest.param(AddOp(True, True), "2", id="add true-true"),
-        pytest.param(AddOp("1", "2"), "12", id="concat str"),
+        pytest.param((4, 2), "6", id="add int"),
+        pytest.param((13, 5), "18", id="add int-2"),
+        pytest.param((True, 2), "3", id="add bool and int"),
+        pytest.param((True, False), "1", id="add true-false"),
+        pytest.param((False, False), "0", id="add false-false"),
+        pytest.param((True, True), "2", id="add true-true"),
+        pytest.param(("1", "2"), "12", id="concat str"),
     ],
 )
-def test_add(component: str, expected: str):
-    assert component == expected
+def test_add(AddOp: Component, args: list[Any], expected: str):
+    assert AddOp(*args) == expected
 
 
-@pytest.mark.parametrize(
-    "component,expected",
-    [
-        pytest.param(AddOp(4, 2), "6", id="add int"),
-        pytest.param(AddOp(13, 5), "18", id="add int-2"),
-        pytest.param(AddOp(True, 2), "3", id="add bool and int"),
-        pytest.param(AddOp(True, False), "1", id="add true-false"),
-        pytest.param(AddOp(False, False), "0", id="add false-false"),
-        pytest.param(AddOp(True, True), "2", id="add true-true"),
-        pytest.param(AddOp("1", "2"), "12", id="concat str"),
-    ],
-)
-def test_add_attr(component: str, expected: str):
+def test_add_attr(ExprAttr: Component):
     resp = ExprAttr("close")
     assert 'hx-target="#close"' in resp
     assert 'name="close-btn"' in resp
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(SubOp(8, 2), "6", id="sub int"),
-        pytest.param(SubOp(23, 5), "18", id="sub int-2"),
-        pytest.param(SubOp(True, 2), "-1", id="sub bool and int"),
-        pytest.param(SubOp(True, False), "1", id="sub true-false"),
-        pytest.param(SubOp(False, False), "0", id="sub false-false"),
-        pytest.param(SubOp(True, True), "0", id="sub true-true"),
+        pytest.param((8, 2), "6", id="sub int"),
+        pytest.param((23, 5), "18", id="sub int-2"),
+        pytest.param((True, 2), "-1", id="sub bool and int"),
+        pytest.param((True, False), "1", id="sub true-false"),
+        pytest.param((False, False), "0", id="sub false-false"),
+        pytest.param((True, True), "0", id="sub true-true"),
     ],
 )
-def test_sub(component: str, expected: str):
-    assert component == expected
+def test_sub(SubOp: Component, args: list[int], expected: str):
+    assert SubOp(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(MulOp(8, 2), "16", id="mul int"),
-        pytest.param(MulOp(4, 5), "20", id="mul int"),
-        pytest.param(MulOp(True, 2), "2", id="mul bool and int"),
-        pytest.param(MulOp(True, False), "0", id="mul true-false"),
-        pytest.param(MulOp(False, False), "0", id="mul false-false"),
-        pytest.param(MulOp(True, True), "1", id="mul true-true"),
-        pytest.param(MulOp("*", 5), "*****", id="mul int-str"),
-        pytest.param(MulOp("+-", 3), "+-+-+-", id="mul int-str"),
-        pytest.param(MulOp("+", -13), "", id="mul int-str"),
+        pytest.param((8, 2), "16", id="mul int"),
+        pytest.param((4, 5), "20", id="mul int"),
+        pytest.param((True, 2), "2", id="mul bool and int"),
+        pytest.param((True, False), "0", id="mul true-false"),
+        pytest.param((False, False), "0", id="mul false-false"),
+        pytest.param((True, True), "1", id="mul true-true"),
+        pytest.param(("*", 5), "*****", id="mul int-str"),
+        pytest.param(("+-", 3), "+-+-+-", id="mul int-str"),
+        pytest.param(("+", -13), "", id="mul int-str"),
     ],
 )
-def test_mul(component: str, expected: str):
-    assert component == expected
+def test_mul(MulOp: Component, args: list[Any], expected: str):
+    assert MulOp(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(DivOp(8, 2), "4", id="mul int"),
-        pytest.param(DivOp(2, 3), "0", id="mul int-2/3"),
-        pytest.param(DivOp(True, 3), "0", id="mul bool and int"),
-        pytest.param(DivOp(2, True), "2", id="mul true-true"),
+        pytest.param((8, 2), "4", id="mul int"),
+        pytest.param((2, 3), "0", id="mul int-2/3"),
+        pytest.param((True, 3), "0", id="mul bool and int"),
+        pytest.param((2, True), "2", id="mul true-true"),
     ],
 )
-def test_div(component: str, expected: str):
-    assert component == expected
+def test_div(DivOp: Component, args: list[int], expected: str):
+    assert DivOp(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,args,expected",
+    "args,expected",
     [
         pytest.param(
-            AddOp,
             (4, "2"),
             'Cannot add Int(4) + Str("2"), type mismatch',
             id="add int-str",
         ),
+    ],
+)
+def test_type_error_add(AddOp: Component, args: Any, expected: str):
+    with pytest.raises(TypeError) as exc:
+        AddOp(*args)
+
+    assert str(exc.value) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
         pytest.param(
-            SubOp,
             ("1", "2"),
             'Cannot substract Str("1") - Str("2"), type mismatch',
             id="sub str",
         ),
     ],
 )
-def test_type_error(component: Component, args: Any, expected: str):
+def test_type_error_sub(SubOp: Component, args: Any, expected: str):
     with pytest.raises(TypeError) as exc:
-        component(*args)
+        SubOp(*args)
 
     assert str(exc.value) == expected
 
 
 @pytest.mark.parametrize(
-    "component,args,expected",
+    "args,expected",
     [
-        pytest.param(DivOp, (4, 0), "Division by zero", id="int"),
-        pytest.param(DivOp, (1, False), "Division by zero", id="bool"),
+        pytest.param((4, 0), "Division by zero", id="int"),
+        pytest.param((1, False), "Division by zero", id="bool"),
     ],
 )
-def test_div_by_0(component: Component, args: Any, expected: str):
+def test_div_by_0(DivOp: Component, args: Any, expected: str):
     with pytest.raises(ZeroDivisionError) as exc:
-        component(*args)
+        DivOp(*args)
 
     assert str(exc.value) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(AddMany(1, 2, 3), "6", id="add int"),
+        pytest.param((1, 2, 3), "6", id="add int"),
     ],
 )
-def test_multiple_op(component: str, expected: str):
-    assert component == expected
+def test_multiple_op(AddMany: Component, args: list[Any], expected: str):
+    assert AddMany(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(ComponsedOp(1, 2, 3), "9", id="composed operation (a + b) * c"),
-        pytest.param(ComponsedOp(2, 2, 3), "12", id="composed operation (a + b) * c"),
-        pytest.param(ComponsedOp2(1, 2, 3), "9", id="composed operation c * (a + b) "),
-        pytest.param(ComponsedOp2(2, 2, 3), "12", id="composed operation c * (a + b) "),
+        pytest.param((1, 2, 3), "9", id="composed operation (a + b) * c"),
+        pytest.param((2, 2, 3), "12", id="composed operation (a + b) * c"),
     ],
 )
-def test_precendence_op(component: str, expected: str):
-    assert component == expected
+def test_precendence_op(ComponsedOp: Component, args: list[Any], expected: str):
+    assert ComponsedOp(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
+    [
+        pytest.param((1, 2, 3), "9", id="composed operation c * (a + b) "),
+        pytest.param((2, 2, 3), "12", id="composed operation c * (a + b) "),
+    ],
+)
+def test_precendence_op_2(ComponsedOp2: Component, args: list[Any], expected: str):
+    assert ComponsedOp2(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
     [
         # a + b*c
-        pytest.param(PriorityOp(3, 2, 4), "11", id="composed operation"),
-        # a*b + c
-        pytest.param(
-            PriorityOp2(3, 2, 4), "10", id="composed operation, multiply left"
-        ),
+        pytest.param((3, 2, 4), "11", id="composed operation"),
     ],
 )
-def test_priority_op(component: str, expected: str):
-    assert component == expected
+def test_priority_op(PriorityOp: Component, args: list[str], expected: str):
+    assert PriorityOp(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(HelloWorld(None), "Hello World!"),
-        pytest.param(HelloWorld(Person(name="")), "Hello World!"),
-        pytest.param(HelloWorld(Person(name="Bob")), "Hello Bob!"),
-        pytest.param(LazyOr(Person(name="Alice"), None), "Hello Alice!"),
-        pytest.param(LazyOr(None, Person(name="Bob")), "Hello Bob!"),
+        # a*b + c
+        pytest.param((3, 2, 4), "10", id="composed operation, multiply left"),
     ],
 )
-def test_lazy_evaluation(component: str, expected: str):
-    assert component == expected
+def test_priority_op2(PriorityOp2: Component, args: list[str], expected: str):
+    assert PriorityOp2(*args) == expected
+
+
+def test_lazy_evaluation_none(HelloWorld: Component):
+    assert HelloWorld(None) == "Hello World!"
+
+
+def test_lazy_evaluation_empty_string(HelloWorld: Component):
+    assert HelloWorld(Person(name="")) == "Hello World!"
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
+        pytest.param((None,), "Hello World!"),
+        pytest.param((Person(name=""),), "Hello World!"),
+    ],
+)
+def test_lazy_evaluation(HelloWorld: Component, args: list[str], expected: str):
+    assert HelloWorld(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
+        pytest.param((Person(name="Alice"), None), "Hello Alice!"),
+        pytest.param((None, Person(name="Bob")), "Hello Bob!"),
+    ],
+)
+def test_lazy_evaluation_or(LazyOr: Component, args: list[str], expected: str):
+    assert LazyOr(*args) == expected

@@ -197,6 +197,7 @@ pub enum ExpressionToken {
     Boolean(bool),
     XNode(XNode),
     PostfixOp(PostfixOp),
+    BlockExpression(Vec<ExpressionToken>),
     IfExpression {
         condition: Box<ExpressionToken>,
         then_branch: Box<ExpressionToken>,
@@ -248,6 +249,7 @@ impl std::fmt::Display for ExpressionToken {
                 // FIXME, display the args and kwargs properly
                 PostfixOp::Call { args, kwargs } => write!(f, "({:?}, {:?})", args, kwargs),
             },
+            ExpressionToken::LetExpression { ident, expr } => write!(f, "let {} = {}", ident, expr),
             ExpressionToken::IfExpression {
                 condition,
                 then_branch,
@@ -267,7 +269,17 @@ impl std::fmt::Display for ExpressionToken {
                 iterable,
                 body,
             } => write!(f, "for {} in {} {{ {} }}", ident, iterable, body),
-            ExpressionToken::LetExpression { ident, expr } => write!(f, "let {} = {}", ident, expr),
+            ExpressionToken::BlockExpression(blocks) => {
+                write!(
+                    f,
+                    "{}",
+                    blocks
+                        .iter()
+                        .map(|v| v.to_string())
+                        .collect::<Vec<String>>()
+                        .join(";")
+                )
+            }
             ExpressionToken::MatchExpression { value, arms } => {
                 write!(
                     f,

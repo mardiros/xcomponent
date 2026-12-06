@@ -19,6 +19,7 @@ pub enum ASTPattern {
 pub enum AST {
     Variable(String),
     Literal(Literal),
+    Block(Vec<AST>),
     Unary {
         op: UnaryOperator,
         expr: Box<AST>,

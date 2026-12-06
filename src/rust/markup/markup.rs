@@ -17,6 +17,7 @@ impl PyMarkup {
     }
 
     #[pyo3(name = "encode")]
+    #[pyo3(signature = (encoding=None))]
     pub fn encode(&self, encoding: Option<&str>) -> PyResult<Vec<u8>> {
         match encoding.unwrap_or("utf-8").to_lowercase().as_str() {
             "utf-8" | "utf8" => Ok(self.value.as_bytes().to_vec()),

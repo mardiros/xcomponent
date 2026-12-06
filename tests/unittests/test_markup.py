@@ -11,3 +11,7 @@ def test_markup_empty():
 
 def test_markup_add():
     assert str(Markup("<a>") + Markup("go") + Markup("</a>")) == "<a>go</a>"
+
+
+def test_markup_encode():
+    assert Markup("<a>").encode() == b"<a>"

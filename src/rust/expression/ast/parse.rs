@@ -49,6 +49,14 @@ pub fn token_to_ast(tok: &ExpressionToken, min_prec: u8) -> Result<AST, PyErr> {
                 expr: Box::new(inner),
             })
         }
+        ExpressionToken::BlockExpression(blocks) => {
+            let expressions = blocks
+                .iter()
+                .map(|block| token_to_ast(block, 0))
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok(AST::Block(expressions))
+        }
         ExpressionToken::BinaryExpression(ex) => {
             let mut exp = ex.clone();
             Ok(parse(&mut exp, min_prec)?)

@@ -76,6 +76,15 @@ fn parse_match_arm(pair: Pair<Rule>) -> Result<MatchArm, String> {
 fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
     match pair.as_rule() {
         Rule::expression => parse_expression_token(pair.into_inner().next().unwrap()),
+        Rule::block_expression => {
+            let expressions = pair
+                .into_inner()
+                .filter(|pair| pair.as_rule() == Rule::expression)
+                .map(parse_expression_token)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok(ExpressionToken::BlockExpression(expressions))
+        }
         Rule::field => {
             let inner = pair.into_inner().next().unwrap();
             let postfix = inner.as_str();

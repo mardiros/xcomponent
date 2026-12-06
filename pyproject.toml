@@ -20,9 +20,6 @@ classifiers = [
     "Topic :: Text Processing :: Markup :: HTML",
     "Typing :: Typed",
 ]
-dependencies = [
-    "markupsafe>=2.1.5,<3",
-]
 
 
 [project.urls]

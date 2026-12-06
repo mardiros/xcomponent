@@ -1,7 +1,6 @@
 import pytest
-from markupsafe import Markup
 from pydantic import BaseModel, ConfigDict, Field
-from xcomponent import Catalog, Component
+from xcomponent import Catalog, Component, Markup
 
 
 class Product(BaseModel):

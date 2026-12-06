@@ -93,6 +93,11 @@ class XNode:
         self,
     ) -> XFragment | XElement | XNSElement | XComment | XText | XExpression: ...
 
+class Markup:
+    """A string like object that hold markup safe node."""
+
+    def __init__(self, value: str) -> None: ...
+
 def parse_markup(raw: str) -> XNode:
     """
     Parse the given markup and return the root XNode.

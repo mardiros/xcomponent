@@ -385,9 +385,6 @@ pub fn eval_ast<'py>(
 
                     Literal::downcast(py, item)
                 }
-                Literal::Str(s) => Ok(Literal::Markup(
-                    html_escape::encode_text(s.as_str()).to_string(),
-                )),
                 _ => {
                     let item = base.into_py(py).getattr(field)?;
                     Literal::downcast(py, item)

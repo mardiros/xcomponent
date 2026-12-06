@@ -269,8 +269,11 @@ impl ToHtml for Literal {
                         .unwrap()
                         .call_method("__str__", (), None)
                     {
-                        Ok(b) => b.extract::<String>().unwrap(),
-                        Err(_) => "<PyObject>".to_string(),
+                        Ok(b) => {
+                            let s = b.extract::<String>().unwrap();
+                            html_escape::encode_text(s.as_str()).to_string()
+                        }
+                        Err(_) => "".to_string(),
                     }
                 })
             )),

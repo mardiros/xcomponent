@@ -1,68 +1,92 @@
 import pytest
-from xcomponent import Catalog
-
-catalog = Catalog()
+from xcomponent import Catalog, Component
 
 
-@catalog.component
-def Item(name: str) -> str:
-    return """<li>{name}</li>"""
+@pytest.fixture(autouse=True)
+def Item(catalog: Catalog) -> Component:
+    @catalog.component
+    def Item(name: str) -> str:
+        return """<li>{name}</li>"""
+
+    return Item
 
 
-@catalog.component
-def ForStmt(lst: list[str]) -> str:
-    return """<ul>{for x in lst { <Item name={x} /> }}</ul>"""
+@pytest.fixture(autouse=True)
+def ForStmt(catalog: Catalog) -> Component:
+    @catalog.component
+    def ForStmt(lst: list[str]) -> str:
+        return """<ul>{for x in lst { <Item name={x} /> }}</ul>"""
+
+    return ForStmt
 
 
-@catalog.component
-def ForBlockStmt(lst: list[str]) -> str:
-    return """<ul>{for x in lst: <Item name={x} />}</ul>"""
+@pytest.fixture(autouse=True)
+def ForBlockStmt(catalog: Catalog) -> Component:
+    @catalog.component
+    def ForBlockStmt(lst: list[str]) -> str:
+        return """<ul>{for x in lst: <Item name={x} />}</ul>"""
+
+    return ForBlockStmt
 
 
-@catalog.component
-def ForDiamondStmt(lst: list[str]) -> str:
-    return """
-    <ul>{
-        for x in lst:
-            <>
-                <Item name={x} />
-            </>
-        }
-    </ul>
-    """
-
-
-@catalog.function(name="enumerate")
-def enumerate_(lst: list[str]):
-    return list(enumerate(lst))
-
-
-@catalog.component
-def ForIndex(lst: list[str]) -> str:
-    return """
-    <>
-    {
-        for x in enumerate(lst) {
-            if x[0] > 0 {
-                <>,{x[1]}</>
+@pytest.fixture(autouse=True)
+def ForDiamondStmt(catalog: Catalog) -> Component:
+    @catalog.component
+    def ForDiamondStmt(lst: list[str]) -> str:
+        return """
+        <ul>{
+            for x in lst:
+                <>
+                    <Item name={x} />
+                </>
             }
-            else {
-                <>{x[1]}</>
+        </ul>
+        """
+
+    return ForDiamondStmt
+
+
+@pytest.fixture(autouse=True)
+def ForIndex(catalog: Catalog) -> Component:
+
+    @catalog.function(name="enumerate")
+    def enumerate_(lst: list[str]):
+        return list(enumerate(lst))
+
+    @catalog.component
+    def ForIndex(lst: list[str]) -> str:
+        return """
+        <>
+        {
+            for x in enumerate(lst) {
+                if x[0] > 0 {
+                    <>,{x[1]}</>
+                }
+                else {
+                    <>{x[1]}</>
+                }
             }
         }
-    }
-    </>
-    """
+        </>
+        """
+
+    return ForIndex
 
 
 @pytest.mark.parametrize(
-    "result,expected",
+    "template, lst,expected",
     [
-        pytest.param(ForStmt(["a", "b"]), "<ul><li>a</li><li>b</li></ul>"),
-        pytest.param(ForBlockStmt(["a", "b"]), "<ul><li>a</li><li>b</li></ul>"),
-        pytest.param(ForDiamondStmt(["a", "b"]), "<ul><li>a</li><li>b</li></ul>"),
-        pytest.param(ForIndex(["a", "b", "c"]), "a,b,c"),
+        pytest.param(
+            "<ForStmt lst={lst}/>", ["a", "b"], "<ul><li>a</li><li>b</li></ul>"
+        ),
+        pytest.param(
+            "<ForBlockStmt lst={lst}/>", ["a", "b"], "<ul><li>a</li><li>b</li></ul>"
+        ),
+        pytest.param(
+            "<ForDiamondStmt lst={lst}/>", ["a", "b"], "<ul><li>a</li><li>b</li></ul>"
+        ),
+        pytest.param("<ForIndex lst={lst}/>", ["a", "b", "c"], "a,b,c"),
     ],
 )
-def test_for(result: str, expected: str):
-    assert result == expected
+def test_for(catalog: Catalog, template: str, lst: list[str], expected: str):
+    assert catalog.render(template, lst=lst) == expected

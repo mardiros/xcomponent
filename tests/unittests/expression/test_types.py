@@ -1,11 +1,9 @@
 from dataclasses import dataclass
-from typing import TypedDict
+from typing import Any, TypedDict
 from uuid import UUID
 
 import pytest
-from xcomponent import Catalog
-
-catalog = Catalog()
+from xcomponent import Catalog, Component
 
 
 class User(TypedDict):
@@ -16,31 +14,51 @@ class Product(TypedDict):
     owner: User
 
 
-@catalog.component
-def DummyNode(a: int) -> str:
-    return """<p>{a}</p>"""
+@pytest.fixture
+def DummyNode(catalog: Catalog) -> Component:
+    @catalog.component
+    def DummyNode(a: int) -> str:
+        return """<p>{a}</p>"""
+
+    return DummyNode
 
 
-@catalog.component
-def Types(a: bool, b: bool, c: int, d: str, e: UUID) -> str:
-    return """<>{a}-{b}-{c}-{d}-{e}</>"""
+@pytest.fixture
+def TypeToStr(catalog: Catalog) -> Component:
+    @catalog.component
+    def TypeToStr(a: Any) -> str:
+        return """<>{a}</>"""
+
+    return TypeToStr
 
 
-@catalog.component
-def DictComplexType(u: User) -> str:
-    return """<>{u.username}</>"""
+@pytest.fixture
+def DictComplexType(catalog: Catalog) -> Component:
+    @catalog.component
+    def DictComplexType(u: User) -> str:
+        return """<>{u.username}</>"""
+
+    return DictComplexType
 
 
-@catalog.component
-def NestedDictComplexType(product: Product) -> str:
-    return """<>{product.owner.username}</>"""
+@pytest.fixture
+def NestedDictComplexType(catalog: Catalog) -> Component:
+    @catalog.component
+    def NestedDictComplexType(product: Product) -> str:
+        return """<>{product.owner.username}</>"""
+
+    return NestedDictComplexType
 
 
-@catalog.component
-def DynamicKeyDictComplexType(
-    products: dict[UUID | int, Product], product_id: UUID | int
-) -> str:
-    return """<>{products[product_id].owner.username}</>"""
+@pytest.fixture
+def DynamicKeyDictComplexType(catalog: Catalog) -> Component:
+    @catalog.component
+    def DynamicKeyDictComplexType(
+        products: dict[UUID | int, Product], product_id: UUID | int
+    ) -> str:
+        return """<>{products[product_id].owner.username}</>"""
+
+    return DynamicKeyDictComplexType
 
 
 @dataclass
@@ -53,97 +71,149 @@ class ProductModel:
     user_id: UUID
 
 
-@catalog.component
-def DynamicKeyDictComplexType2(
-    users: dict[UUID, UserModel], product: ProductModel
-) -> str:
-    return """<>{users[product.user_id].username}</>"""
+@pytest.fixture
+def DynamicKeyDictComplexType2(catalog: Catalog) -> Component:
+    @catalog.component
+    def DynamicKeyDictComplexType2(
+        users: dict[UUID, UserModel], product: ProductModel
+    ) -> str:
+        return """<>{users[product.user_id].username}</>"""
+
+    return DynamicKeyDictComplexType2
 
 
-@catalog.component
-def DynamicKeyListComplexType(users: list[User], user_id: int) -> str:
-    return """<>{users[user_id].username}</>"""
+@pytest.fixture
+def DynamicKeyListComplexType(catalog: Catalog) -> Component:
+    @catalog.component
+    def DynamicKeyListComplexType(users: list[User], user_id: int) -> str:
+        return """<>{users[user_id].username}</>"""
+
+    return DynamicKeyListComplexType
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "arg,expected",
+    [
+        pytest.param(False, "false", id="false"),
+        pytest.param(True, "true", id="true"),
+        pytest.param(2, "2", id="int"),
+        pytest.param("3", "3", id="str"),
+        pytest.param(UUID(int=4), "00000000-0000-0000-0000-000000000004", id="uuid"),
+        pytest.param(None, "", id="null"),
+    ],
+)
+def test_simple_types(TypeToStr: Component, arg: Any, expected: str):
+    assert TypeToStr(arg) == expected
+
+
+@pytest.mark.parametrize(
+    "arg,expected",
+    [
+        pytest.param({"username": "bob"}, "bob", id="dict"),
+    ],
+)
+def test_dict_type(DictComplexType: Component, arg: Any, expected: str):
+    assert DictComplexType(arg) == expected
+
+
+@pytest.mark.parametrize(
+    "arg,expected",
+    [
+        pytest.param(Product(owner=User(username="alice")), "alice", id="nested"),
+    ],
+)
+def test_nested_dict_type(NestedDictComplexType: Component, arg: Any, expected: str):
+    assert NestedDictComplexType(arg) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
     [
         pytest.param(
-            Types(False, True, 2, "3", UUID(int=4)),
-            "false-true-2-3-00000000-0000-0000-0000-000000000004",
-            id="simpletypes",
-        ),
-        pytest.param(
-            DictComplexType({"username": "bob"}),
-            "bob",
-            id="dict",
-        ),
-        pytest.param(
-            NestedDictComplexType(Product(owner=User(username="alice"))),
-            "alice",
-            id="nested-dict",
-        ),
-        pytest.param(
-            DynamicKeyDictComplexType(
-                products={
+            (
+                {
                     UUID(int=1): Product(owner=User(username="alice")),
                     UUID(int=2): Product(owner=User(username="bob")),
                     UUID(int=3): Product(owner=User(username="bernard")),
                 },
-                product_id=UUID(int=3),
+                UUID(int=3),
             ),
             "bernard",
-            id="key-dict-uuid",
+            id="uuid",
         ),
         pytest.param(
-            DynamicKeyDictComplexType(
-                products={
+            (
+                {
                     1: Product(owner=User(username="alice")),
                     2: Product(owner=User(username="bob")),
                     3: Product(owner=User(username="bernard")),
                 },
-                product_id=3,
+                3,
             ),
             "bernard",
-            id="key-dict-int",
+            id="int",
         ),
+    ],
+)
+def test_dynamic_key(
+    DynamicKeyDictComplexType: Component, args: list[Any], expected: str
+):
+    assert DynamicKeyDictComplexType(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
         pytest.param(
-            DynamicKeyListComplexType(
-                users=[
+            (
+                [
                     User(username="alice"),
                     User(username="bob"),
                     User(username="bernard"),
                 ],
-                user_id=2,
+                2,
             ),
             "bernard",
-            id="key-dict-int",
+            id="idx",
         ),
         pytest.param(
-            DynamicKeyListComplexType(
-                users=[
+            (
+                [
                     User(username="alice"),
                     User(username="bob"),
                     User(username="bernard"),
                 ],
-                user_id=-1,
+                -1,
             ),
             "bernard",
-            id="key-dict-int",
+            id="-idx",
         ),
+    ],
+)
+def test_dynamic_key_list(
+    DynamicKeyListComplexType: Component, args: list[Any], expected: str
+):
+    assert DynamicKeyListComplexType(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
         pytest.param(
-            DynamicKeyDictComplexType2(
-                users={
+            (
+                {
                     UUID(int=1): User(username="alice"),
                     UUID(int=2): User(username="bob"),
                     UUID(int=3): User(username="bernard"),
                 },
-                product=ProductModel(user_id=UUID(int=3)),
+                ProductModel(user_id=UUID(int=3)),
             ),
             "bernard",
             id="nested-attribute-with-dataclass",
         ),
     ],
 )
-def test_types(component: str, expected: str):
-    assert component == expected
+def test_dynamic_key_nested_dataclass(
+    DynamicKeyDictComplexType2: Component, args: list[Any], expected: str
+):
+    assert DynamicKeyDictComplexType2(*args) == expected

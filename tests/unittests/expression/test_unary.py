@@ -1,8 +1,6 @@
 import pytest
 from xcomponent import Catalog, Component
 
-catalog = Catalog()
-
 
 @pytest.fixture()
 def Neq(catalog: Catalog) -> Component:

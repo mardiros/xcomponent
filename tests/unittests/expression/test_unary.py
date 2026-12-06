@@ -1,52 +1,60 @@
 import pytest
-from xcomponent import Catalog
+from xcomponent import Catalog, Component
 
 catalog = Catalog()
 
 
-@catalog.component
-def Neq(a: int | bool | str, b: int | bool | str) -> str:
-    return """<>{not a == b}</>"""
+@pytest.fixture()
+def Neq(catalog: Catalog) -> Component:
+    @catalog.component
+    def Neq(a: int | bool | str, b: int | bool | str) -> str:
+        return """<>{not a == b}</>"""
+
+    return Neq
 
 
-@catalog.component
-def Eq(a: int | bool | str, b: int | bool | str) -> str:
-    return """<>{not a != b}</>"""
+@pytest.fixture()
+def Eq(catalog: Catalog) -> Component:
+    @catalog.component
+    def Eq(a: int | bool | str, b: int | bool | str) -> str:
+        return """<>{not a != b}</>"""
 
-
-@pytest.mark.parametrize(
-    "component,expected",
-    [
-        pytest.param(Eq(4, 2), "false", id="int-false"),
-        pytest.param(Eq(5, 5), "true", id="int-true"),
-        pytest.param(Eq(True, 2), "false", id="bool and int-false"),
-        pytest.param(Eq(True, 1), "true", id="bool and int-true"),
-        pytest.param(Eq(False, 0), "true", id="bool and int-true"),
-        pytest.param(Eq(True, False), "false", id="true-false"),
-        pytest.param(Eq(False, False), "true", id="false-false"),
-        pytest.param(Eq(True, True), "true", id="add true-true"),
-        pytest.param(Eq("1", "2"), "false", id="str-false"),
-        pytest.param(Eq("1", "1"), "true", id="str-true"),
-    ],
-)
-def test_eq(component: str, expected: str):
-    assert component == expected
+    return Eq
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(Neq(4, 2), "true", id="int-true"),
-        pytest.param(Neq(5, 5), "false", id="int-false"),
-        pytest.param(Neq(True, 2), "true", id="bool and int-true"),
-        pytest.param(Neq(True, 1), "false", id="bool and int-false"),
-        pytest.param(Neq(False, 0), "false", id="bool and int-false"),
-        pytest.param(Neq(True, False), "true", id="true-false is true"),
-        pytest.param(Neq(False, False), "false", id="false-false is false"),
-        pytest.param(Neq(True, True), "false", id="add true-true is true"),
-        pytest.param(Neq("1", "2"), "true", id="str-true"),
-        pytest.param(Neq("1", "1"), "false", id="str-false"),
+        pytest.param((4, 2), "false", id="int-false"),
+        pytest.param((5, 5), "true", id="int-true"),
+        pytest.param((True, 2), "false", id="bool and int-false"),
+        pytest.param((True, 1), "true", id="bool and int-true"),
+        pytest.param((False, 0), "true", id="bool and int-true"),
+        pytest.param((True, False), "false", id="true-false"),
+        pytest.param((False, False), "true", id="false-false"),
+        pytest.param((True, True), "true", id="add true-true"),
+        pytest.param(("1", "2"), "false", id="str-false"),
+        pytest.param(("1", "1"), "true", id="str-true"),
     ],
 )
-def test_neq(component: str, expected: str):
-    assert component == expected
+def test_eq(Eq: Component, args: list[str], expected: str):
+    assert Eq(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
+        pytest.param((4, 2), "true", id="int-true"),
+        pytest.param((5, 5), "false", id="int-false"),
+        pytest.param((True, 2), "true", id="bool and int-true"),
+        pytest.param((True, 1), "false", id="bool and int-false"),
+        pytest.param((False, 0), "false", id="bool and int-false"),
+        pytest.param((True, False), "true", id="true-false is true"),
+        pytest.param((False, False), "false", id="false-false is false"),
+        pytest.param((True, True), "false", id="add true-true is true"),
+        pytest.param(("1", "2"), "true", id="str-true"),
+        pytest.param(("1", "1"), "false", id="str-false"),
+    ],
+)
+def test_neq(Neq: Component, args: list[str], expected: str):
+    assert Neq(*args) == expected

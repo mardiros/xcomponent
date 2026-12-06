@@ -267,7 +267,7 @@ impl ToHtml for Literal {
                         .obj()
                         .into_pyobject(py)
                         .unwrap()
-                        .call_method("__repr__", (), None)
+                        .call_method("__str__", (), None)
                     {
                         Ok(b) => b.extract::<String>().unwrap(),
                         Err(_) => "<PyObject>".to_string(),

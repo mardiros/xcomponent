@@ -217,6 +217,7 @@ impl ToHtml for XElement {
                     if let XNode::Expression(ref expression) = attrnode {
                         let node_attr_v =
                             eval_expression(py, expression.expression(), &catalog, context)?;
+
                         match node_attr_v {
                             Literal::Markup(s) => {
                                 node_attrs.set_item(name, py_markup.call1((s,))?)?

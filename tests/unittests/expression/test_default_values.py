@@ -1,12 +1,15 @@
 import pytest
 from xcomponent import Catalog
 
-catalog = Catalog()
 
+@pytest.fixture(autouse=True)
+def HelloWorld(catalog: Catalog):
 
-@catalog.component
-def HelloWorld(name: str = "world") -> str:
-    return """<p>Hello {name}</p>"""
+    @catalog.component
+    def HelloWorld(name: str = "world") -> str:
+        return """<p>Hello {name}</p>"""
+
+    return HelloWorld
 
 
 @pytest.mark.parametrize(
@@ -19,5 +22,5 @@ def HelloWorld(name: str = "world") -> str:
         ),
     ],
 )
-def test_types(component: str, expected: str):
+def test_types(catalog: Catalog, component: str, expected: str):
     assert catalog.render(component) == expected

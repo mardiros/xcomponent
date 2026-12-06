@@ -1,80 +1,103 @@
+from typing import Any
+
 import pytest
-from xcomponent import Catalog
-
-catalog = Catalog()
+from xcomponent import Catalog, Component
 
 
-@catalog.component
-def AndOp(a: int | bool | str, b: int | bool | str) -> str:
-    return """<>{a and b}</>"""
+@pytest.fixture()
+def AndOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def AndOp(a: int | bool | str, b: int | bool | str) -> str:
+        return """<>{a and b}</>"""
+
+    return AndOp
 
 
-@catalog.component
-def OrOp(a: int | bool | str, b: int | bool | str) -> str:
-    return """<>{a or b}</>"""
+@pytest.fixture()
+def OrOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def OrOp(a: int | bool | str, b: int | bool | str) -> str:
+        return """<>{a or b}</>"""
+
+    return OrOp
 
 
-@catalog.component
-def ParenthesisOp(a: int | bool | str, b: bool, c: int | bool | str) -> str:
-    return """<>{a or (b and c)}</>"""
+@pytest.fixture()
+def ParenthesisOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def ParenthesisOp(a: int | bool | str, b: bool, c: int | bool | str) -> str:
+        return """<>{a or (b and c)}</>"""
+
+    return ParenthesisOp
 
 
-@catalog.component
-def NestedParenthesisOp(a: bool, b: bool, c: bool, d: bool) -> str:
-    return """<>{a or (b and (c or d))}</>"""
+@pytest.fixture()
+def NestedParenthesisOp(catalog: Catalog) -> Component:
+    @catalog.component
+    def NestedParenthesisOp(a: bool, b: bool, c: bool, d: bool) -> str:
+        return """<>{a or (b and (c or d))}</>"""
 
-
-@pytest.mark.parametrize(
-    "component,expected",
-    [
-        pytest.param(AndOp(8, 2), "2", id="and int"),
-        pytest.param(AndOp(2, 8), "8", id="and int"),
-        pytest.param(AndOp(3, 0), "0", id="and int"),
-        pytest.param(AndOp(3, False), "false", id="and int bool"),
-        pytest.param(AndOp(3, ""), "", id="and int str"),
-        pytest.param(AndOp(0, 8), "0", id="and int"),
-        pytest.param(AndOp(3, -3), "-3", id="and int"),
-        pytest.param(AndOp(True, False), "false", id="bool"),
-        pytest.param(AndOp(False, True), "false", id="bool"),
-        pytest.param(AndOp(False, False), "false", id="bool"),
-    ],
-)
-def test_and(component: str, expected: str):
-    assert component == expected
+    return NestedParenthesisOp
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(OrOp(8, 2), "8", id="and int"),
-        pytest.param(OrOp(2, 8), "2", id="and int"),
-        pytest.param(OrOp(3, 0), "3", id="and int"),
-        pytest.param(OrOp(3, False), "3", id="and int bool"),
-        pytest.param(OrOp(3, ""), "3", id="and int str"),
-        pytest.param(OrOp(0, 8), "8", id="and int"),
-        pytest.param(OrOp(3, -3), "3", id="and int"),
-        pytest.param(OrOp(True, False), "true", id="bool"),
-        pytest.param(OrOp(False, True), "true", id="bool"),
-        pytest.param(OrOp(False, False), "false", id="bool"),
+        pytest.param((8, 2), "2", id="and int"),
+        pytest.param((2, 8), "8", id="and int"),
+        pytest.param((3, 0), "0", id="and int"),
+        pytest.param((3, False), "false", id="and int bool"),
+        pytest.param((3, ""), "", id="and int str"),
+        pytest.param((0, 8), "0", id="and int"),
+        pytest.param((3, -3), "-3", id="and int"),
+        pytest.param((True, False), "false", id="bool"),
+        pytest.param((False, True), "false", id="bool"),
+        pytest.param((False, False), "false", id="bool"),
     ],
 )
-def test_or(component: str, expected: str):
-    assert component == expected
+def test_and(AndOp: Component, args: list[Any], expected: str):
+    assert AndOp(*args) == expected
 
 
 @pytest.mark.parametrize(
-    "component,expected",
+    "args,expected",
     [
-        pytest.param(ParenthesisOp("Yes", False, "No"), "Yes", id="Yes"),
-        pytest.param(ParenthesisOp("", True, "Bis"), "Bis", id="Bis"),
-        pytest.param(ParenthesisOp(False, False, False), "false", id="false"),
-        pytest.param(
-            NestedParenthesisOp(False, True, False, True), "true", id="nested-true"
-        ),
-        pytest.param(
-            NestedParenthesisOp(False, True, False, False), "false", id="nested-false"
-        ),
+        pytest.param((8, 2), "8", id="and int"),
+        pytest.param((2, 8), "2", id="and int"),
+        pytest.param((3, 0), "3", id="and int"),
+        pytest.param((3, False), "3", id="and int bool"),
+        pytest.param((3, ""), "3", id="and int str"),
+        pytest.param((0, 8), "8", id="and int"),
+        pytest.param((3, -3), "3", id="and int"),
+        pytest.param((True, False), "true", id="bool"),
+        pytest.param((False, True), "true", id="bool"),
+        pytest.param((False, False), "false", id="bool"),
     ],
 )
-def test_composed_or(component: str, expected: str):
-    assert component == expected
+def test_or(OrOp: Component, args: list[Any], expected: str):
+    assert OrOp(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
+        pytest.param(("Yes", False, "No"), "Yes", id="Yes"),
+        pytest.param(("", True, "Bis"), "Bis", id="Bis"),
+        pytest.param((False, False, False), "false", id="false"),
+    ],
+)
+def test_composed_or(ParenthesisOp: Component, args: list[Any], expected: str):
+    assert ParenthesisOp(*args) == expected
+
+
+@pytest.mark.parametrize(
+    "args,expected",
+    [
+        pytest.param((False, True, False, True), "true", id="nested-true"),
+        pytest.param((False, True, False, False), "false", id="nested-false"),
+    ],
+)
+def test_composed_or_nested(
+    NestedParenthesisOp: Component, args: list[Any], expected: str
+):
+    assert NestedParenthesisOp(*args) == expected

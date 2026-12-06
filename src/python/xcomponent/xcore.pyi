@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from enum import Enum
-from typing import Any
+from typing import Any, Self
 
 class NodeType(Enum):
     Element = "Element"
@@ -93,10 +93,14 @@ class XNode:
         self,
     ) -> XFragment | XElement | XNSElement | XComment | XText | XExpression: ...
 
+
 class Markup:
     """A string like object that hold markup safe node."""
 
-    def __init__(self, value: str) -> None: ...
+    def __init__(self, value: str | None = None) -> None: ...
+    def __add__(self, other: Self) -> Self: ...
+    def __radd__(self, other: Self) -> Self: ...
+
 
 def parse_markup(raw: str) -> XNode:
     """

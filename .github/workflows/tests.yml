@@ -6,16 +6,16 @@ on:
   push:
     branches: [main]
     tags-ignore:
-      - 'v*'  # Ignore pushes of tags starting with "v" (i.e., release tags)
+      - "v*" # Ignore pushes of tags starting with "v" (i.e., release tags)
   pull_request:
     branches: [main]
     paths:
       # And when we change this workflow itself...
       - .github/workflows/tests.yml
-      - 'src/**'
-      - 'tests/**'
-      - 'pyproject.toml'
-      - 'uv.lock'
+      - "src/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -24,15 +24,15 @@ jobs:
   unittests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: chartboost/ruff-action@v1
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - uses: PyO3/maturin-action@v1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Install the project
         run: uv sync --group dev

@@ -9,6 +9,23 @@ use crate::{
     markup::markup::PyMarkup,
 };
 
+#[inline]
+fn render_attr<'py>(
+    py: Python<'py>,
+    catalog: &XCatalog,
+    node: &XNode,
+    name: &str,
+    context: &mut RenderContext,
+) -> PyResult<String> {
+    let value = catalog.render_node(py, &node, context)?;
+    let attr = if value.contains('"') {
+        format!(" {}='{}'", name, value.replace('\'', "\\'"))
+    } else {
+        format!(" {}=\"{}\"", name, value)
+    };
+    Ok(attr)
+}
+
 pub trait ToHtml {
     fn to_html<'py>(
         &self,
@@ -108,42 +125,34 @@ impl XScriptElement {
 impl ToHtml for XScriptElement {
     fn to_html<'py>(
         &self,
-        _py: Python<'py>,
-        _catalog: &XCatalog,
-        _context: &mut RenderContext,
+        py: Python<'py>,
+        catalog: &XCatalog,
+        context: &mut RenderContext,
     ) -> PyResult<String> {
         let mut result = String::new();
-
-        let joined_attrs = self
-            .attrs()
-            .iter()
-            .map(|(k, v)| format!(" {}=\"{}\"", k, v.__repr__()))
-            .collect::<String>();
-
-        result.push_str(format!("<{}{}>", self.name(), joined_attrs).as_str());
+        result.push_str(format!("<{}", self.name()).as_str());
+        for (name, node) in self.attrs() {
+            let attr = match node {
+                XNode::Expression(ref expr) => {
+                    let v = eval_expression(py, expr.expression(), &catalog, context)?;
+                    match v {
+                        Literal::None(_) => "".to_string(),
+                        Literal::Bool(false) => "".to_string(),
+                        Literal::Bool(true) => format!(" {}", name),
+                        _ => render_attr(py, catalog, &node, name.as_str(), context)?,
+                    }
+                }
+                _ => render_attr(py, catalog, &node, name.as_str(), context)?,
+            };
+            result.push_str(format!("{}", attr).as_str());
+        }
+        result.push_str(">");
         result.push_str(format!("{}", self.body()).as_str());
         // The body ends wigh the closing tag, we don't need to add it.
         // result.push_str(format!("</{}>", self.name()).as_str());
 
         Ok(result)
     }
-}
-
-#[inline]
-fn render_attr<'py>(
-    py: Python<'py>,
-    catalog: &XCatalog,
-    node: &XNode,
-    name: &str,
-    context: &mut RenderContext,
-) -> PyResult<String> {
-    let value = catalog.render_node(py, &node, context)?;
-    let attr = if value.contains('"') {
-        format!(" {}='{}'", name, value.replace('\'', "\\'"))
-    } else {
-        format!(" {}=\"{}\"", name, value)
-    };
-    Ok(attr)
 }
 
 #[pyclass(from_py_object, eq)]

@@ -342,9 +342,9 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                for item in menu {
+                for (item in menu) <>
                     <span>{globals.gettext("item {item}",item=item)}</span>
-                }
+                </>
             }
             </BaseLayout>
             """,
@@ -362,9 +362,9 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                for item in menu {
-                    <>{globals.gettext("item {item}",item=item)}</>
-                }
+                for (item in menu) <>
+                    {globals.gettext("item {item}",item=item)}
+                </>
             }
             </BaseLayout>
             """,

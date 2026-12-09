@@ -157,9 +157,7 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             let then_branch = Box::new(parse_expression_token(then_pair)?);
             let else_expression = inner.next();
             let else_branch = if let Some(else_block) = else_expression {
-                Some(
-                    Box::new(parse_expression_token(else_block)?),
-                )
+                Some(Box::new(parse_expression_token(else_block)?))
             } else {
                 None
             };
@@ -177,15 +175,8 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             let iterable_expr = inner.next().unwrap();
             let iterable = Box::new(parse_expression_token(iterable_expr)?);
 
-            let body_pair = inner.next().unwrap(); // block
-            let body = match body_pair.as_rule() {
-                Rule::component => Box::new(parse_expression_token(body_pair)?),
-                Rule::block_expression => Box::new(parse_expression_token(
-                    body_pair.into_inner().next().unwrap(),
-                )?),
-                rule => return Err(format!("Unexpected then body: {:?}", rule)),
-            };
-
+            let body_pair = inner.next().unwrap();
+            let body = Box::new(parse_expression_token(body_pair)?);
             Ok(ExpressionToken::ForExpression {
                 ident,
                 iterable,

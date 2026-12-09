@@ -15,9 +15,9 @@ def BadIndex(catalog: Catalog):
         return """
         <ul>
             {
-                for summary in summaries {
+                for (summary in summaries) <>
                     <BadExcerpt title={summary} />
-                }
+                </>
             }
         </ul>
         """
@@ -36,9 +36,9 @@ def GoodIndex(catalog: Catalog):
         return """
         <ul>
             {
-                for summary in summaries {
+                for (summary in summaries) <>
                     <GoodExcerpt title={summary} />
-                }
+                </>
             }
         </ul>
         """

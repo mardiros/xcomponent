@@ -25,7 +25,7 @@ def components(catalog: Catalog):
 
     @catalog.component
     def IfListStmt(a: list[str], b: str) -> str:
-        return """<p>{if (a) { for x in a { a } } else { b } }</p>"""
+        return """<p>{if (a) { for (x in a) { a } } else { b } }</p>"""
 
     @catalog.component
     def IfInListStmt(a: str, lst: list[str]) -> str:

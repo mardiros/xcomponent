@@ -63,12 +63,9 @@ if_body = _{ block_expression | fragment_expression_markup }
 else_body = _{ whitespace* ~ ("else" ~ whitespace+ ~ if_body)+}
 if_expression =  { if_condition ~ if_body ~ else_body? }
 
-
-
-for_condition  = _{ "for" ~ whitespace+ ~ ident ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~ whitespace* }
-for_block      = _{ for_condition ~ block_expression }
-for_markup     = _{ for_condition ~ ":" ~ markup_block }
-for_expression =  { for_block | for_markup }
+for_condition  = _{ "for" ~ whitespace+ ~ "(" ~ whitespace* ~ ident ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~  whitespace* ~ ")" ~ whitespace* }
+for_body = _{ block_expression | fragment_expression_markup }
+for_expression =  { for_condition ~ for_body}
 
 let_expression = { "let" ~ whitespace+ ~ ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 

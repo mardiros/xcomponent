@@ -83,7 +83,11 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
                 .map(parse_expression_token)
                 .collect::<Result<Vec<_>, _>>()?;
 
-            Ok(ExpressionToken::BlockExpression(expressions))
+            if expressions.len() == 1 {
+                Ok(expressions.into_iter().next().unwrap())
+            } else {
+                Ok(ExpressionToken::BlockExpression(expressions))
+            }
         }
         Rule::field => {
             let inner = pair.into_inner().next().unwrap();
@@ -150,26 +154,12 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             let then_pair = inner.next().unwrap(); // block_expression
 
             let condition = Box::new(parse_expression_token(condition_pair)?);
-
-            let then_branch = match then_pair.as_rule() {
-                Rule::component => Box::new(parse_expression_token(then_pair)?),
-                Rule::block_expression => Box::new(parse_expression_token(
-                    then_pair.into_inner().next().unwrap(),
-                )?),
-                rule => return Err(format!("Unexpected then body: {:?}", rule)),
-            };
-
-            // let then_branch = Box::new(parse_expression_token(
-            //     then_pair.into_inner().next().unwrap(),
-            // )?);
-            let else_branch = if let Some(else_block) = inner.next() {
-                Some(match else_block.as_rule() {
-                    Rule::component => Box::new(parse_expression_token(else_block)?),
-                    Rule::block_expression => Box::new(parse_expression_token(
-                        else_block.into_inner().next().unwrap(),
-                    )?),
-                    rule => return Err(format!("Unexpected then body: {:?}", rule)),
-                })
+            let then_branch = Box::new(parse_expression_token(then_pair)?);
+            let else_expression = inner.next();
+            let else_branch = if let Some(else_block) = else_expression {
+                Some(
+                    Box::new(parse_expression_token(else_block)?),
+                )
             } else {
                 None
             };
@@ -281,7 +271,7 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             debug!("Pushing string {}", vstr);
             Ok(ExpressionToken::String(vstr))
         }
-        Rule::component => {
+        Rule::component | Rule::fragment_expression_markup => {
             debug!("Pushing component");
             let raw = pair.as_str();
             debug!("Pushing component {}", raw);

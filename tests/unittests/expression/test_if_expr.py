@@ -9,27 +9,27 @@ def components(catalog: Catalog):
 
     @catalog.component
     def IfStmt(a: bool, b: str) -> str:
-        return """<p>{if a { b }}</p>"""
+        return """<p>{if (a) { b }}</p>"""
 
     @catalog.component
     def IfElseStmt(a: bool, b: str, c: str) -> str:
-        return """<p>{ if a { b } else { c } }</p>"""
+        return """<p>{ if (a) { b } else { c } }</p>"""
 
     @catalog.component
     def IfNotStmt(a: bool, b: str) -> str:
-        return """<p>{ if not a { b } }</p>"""
+        return """<p>{ if (not a) { b } }</p>"""
 
     @catalog.component
     def IfNotElseStmt(a: bool, b: str, c: str) -> str:
-        return """<p>{ if not a { b } else { c } }</p>"""
+        return """<p>{ if (not a) { b } else { c } }</p>"""
 
     @catalog.component
     def IfListStmt(a: list[str], b: str) -> str:
-        return """<p>{if a { for x in a { a } } else { b } }</p>"""
+        return """<p>{if (a) { for x in a { a } } else { b } }</p>"""
 
     @catalog.component
     def IfInListStmt(a: str, lst: list[str]) -> str:
-        return """<>{if a in lst {<>OK</>} else {<>KO</>}}</>"""
+        return """<>{if (a in lst) <>OK</> else <>KO</>}</>"""
 
     @catalog.component
     def Haha():
@@ -37,30 +37,30 @@ def components(catalog: Catalog):
 
     @catalog.component
     def IfSelfClosedComponent(a: bool) -> str:
-        return """<>{if a { <Haha /> } }</>"""
+        return """<>{if (a) <> <Haha /> </>}</>"""
 
     @catalog.component
     def IfComponent(a: Any) -> str:
-        return """<>{if a { <p>Ha ha!</p> } }</>"""
+        return """<>{if (a) { <p>Ha ha!</p> } }</>"""
 
     @catalog.component
     def IfMarkup(a: Any) -> str:
-        return """<>{if a: <p>Ha ha!</p>}</>"""
+        return """<>{if (a) <><p>Ha ha!</p></>}</>"""
 
     @catalog.component
     def IfElseMarkup(a: Any) -> str:
-        return """<>{if a: <p>ok</p> else: <Haha/>}</>"""
+        return """<>{if (a) <><p>ok</p></> else <><Haha/></>}</>"""
 
     @catalog.component
     def Hint(text: str | None = None) -> str:
         return """
         <>
         {
-            if text {
+            if (text) <>
                 <span>
                     {text}
                 </span>
-            }
+            </>
         }
         </>
         """
@@ -139,41 +139,49 @@ def components(catalog: Catalog):
             "<IfSelfClosedComponent a={a}/>",
             {"a": True},
             "<p>Ha ha!</p>",
+            id="if-self-closed-true",
         ),
         pytest.param(
             "<IfSelfClosedComponent a={a}/>",
             {"a": False},
             "",
+            id="if-self-closed-false",
         ),
         pytest.param(
             "<IfComponent a={a} />",
             {"a": True},
             "<p>Ha ha!</p>",
+            id="if-block-component-true",
         ),
         pytest.param(
             "<IfComponent a={a} />",
             {"a": False},
             "",
+            id="if-block-component-false",
         ),
         pytest.param(
             "<IfComponent a={a} />",
             {"a": object()},
             "<p>Ha ha!</p>",
+            id="if-block-component-truthy",
         ),
         pytest.param(
             "<IfComponent a={a} />",
             {"a": None},
             "",
+            id="if-block-component-none",
         ),
         pytest.param(
             "<IfInListStmt a={a} lst={lst} />",
             {"a": "b", "lst": ["a", "b", "c"]},
             "OK",
+            id="if-in-list-true",
         ),
         pytest.param(
             "<IfInListStmt a={a} lst={lst} />",
             {"a": "d", "lst": ["a", "b", "c"]},
             "KO",
+            id="if-in-list-false",
         ),
         pytest.param(
             "<Hint text={text} />",

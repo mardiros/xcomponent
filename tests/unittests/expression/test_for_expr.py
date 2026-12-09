@@ -59,12 +59,8 @@ def ForIndex(catalog: Catalog) -> Component:
         <>
         {
             for x in enumerate(lst) {
-                if x[0] > 0 {
-                    <>,{x[1]}</>
-                }
-                else {
-                    <>{x[1]}</>
-                }
+                if (x[0] > 0)<>,{x[1]}</>
+                else <>{x[1]}</>
             }
         }
         </>

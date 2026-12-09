@@ -46,7 +46,7 @@ def NestedFunction(catalog: Catalog) -> Component:
 def NestedIf(catalog: Catalog) -> Component:
     @catalog.component
     def NestedIf(aa: int, bb: int) -> str:
-        return """<>{<AddOp a={if aa > 3 { 6 } else { 0 }} b={bb} />}</>"""
+        return """<>{<AddOp a={if (aa > 3) { 6 } else { 0 }} b={bb} />}</>"""
 
     return NestedIf
 
@@ -56,8 +56,8 @@ def NestedIf(catalog: Catalog) -> Component:
     [
         pytest.param('<NestedOperation aa="1" bb="2" />', "12", id="operation"),
         pytest.param('<NestedExpression aa="1" bb="2" />', "12", id="expression"),
-        pytest.param("<NestedFunction aa={6} bb={6} />", "12", id="expression"),
-        pytest.param("<NestedIf aa={5}  bb={6} />", "12", id="expression"),
+        pytest.param("<NestedFunction aa={6} bb={6} />", "12", id="function"),
+        pytest.param("<NestedIf aa={5}  bb={6} />", "12", id="if"),
     ],
 )
 def test_nested(catalog: Catalog, template: str, expected: str):

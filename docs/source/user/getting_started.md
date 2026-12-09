@@ -205,9 +205,9 @@ def HtmlHead(globals: Any) -> str:
         <>
             <title>{globals.title}</title>
             {
-                if globals.description {
+                if (globals.description) <>
                     <meta name="description" content={globals.description}/>
-                }
+                </>
             }
             <meta charset="UTF-8"/>
         </>
@@ -386,56 +386,47 @@ The parenthesis, such as **( _condition_ )** can be used to override the priorit
 
 ### If Syntax
 
-Their are 2 construction for the if operator,
-
-the first `if` syntax, like the Rust syntax, as a binary expression,
-not enclosed by parentheses, a block enclosed by curly braces.
-
 Example:
 
 ```jsx
 {/* if statement without else */}
-{ if "admin" in user.roles { <AdminPanel /> } }
+{ if ("admin" in user.roles) { <AdminPanel /> } }
 
 {/* if statement with else */}
-{ if "admin" in user.roles { <AdminPanel /> } else { <Forbidden />} }
+{ if ("admin" in user.roles) { <AdminPanel /> } else { <Forbidden />} }
 ```
 
-The alternate kind of block, inspired by python cannot contains other
-expression, it can only include a markup element.
+It the body of the if or the else statement is juste markup, the
+fragment can be used.
 
-T
 ```jsx
 {/* if statement without else */}
-{ if "admin" in user.roles: <AdminPanel/> }
+{ if ("admin" in user.roles) <><AdminPanel/></> }
 
 {/* if statement with else */}
 {
-  if "admin" in user.roles:
+  if ("admin" in user.roles)<>
     <AdminPanel />
-  else:
+  </> else <>
     <Forbidden /> 
+  </>
 }
 ```
 
 ### For Syntax
 
-The `for` syntax has too form, one like the Rust syntax,
-that authorize to have a a full expression, using `{}`.
-Or if there is only one markup statement, the `:` can be used.
-
 Example:
 
 ```jsx
 {/* for statement applied to list */}
-{for x in my_list { <Item item={x}/> }}
+{for (x in my_list) { <Item item={x}/> }}
 
 {/* for statement applied to Python dict */}
-{for k in my_dict { <Item key={k} value={my_dict[k]}/>}}
+{for (k in my_dict) { <Item key={k} value={my_dict[k]}/>}}
 
 
 {/* alternative syntax to for statement for markup body only. */}
-{for x in my_list: <Item item={x}/>}
+{for (x in my_list) <><Item item={x}/></>}
 ```
 
 ### Match Syntax

@@ -291,6 +291,11 @@ fn extract_from_ast(ast: AST) -> PyResult<Vec<ExtractedMessage>> {
         } => {
             res.extend(extract_from_ast(*body.clone())?);
         }
+        AST::Block(block) => {
+            for child in block {
+                res.extend(extract_from_ast(child.clone())?);
+            }
+        }
         AST::LetStatement { ident: _, expr } => {
             res.extend(extract_from_ast(*expr.clone())?);
         }

@@ -15,7 +15,7 @@ def Item(catalog: Catalog) -> Component:
 def ForStmt(catalog: Catalog) -> Component:
     @catalog.component
     def ForStmt(lst: list[str]) -> str:
-        return """<ul>{for x in lst { <Item name={x} /> }}</ul>"""
+        return """<ul>{for (x in lst) { <Item name={x} /> }}</ul>"""
 
     return ForStmt
 
@@ -24,7 +24,7 @@ def ForStmt(catalog: Catalog) -> Component:
 def ForBlockStmt(catalog: Catalog) -> Component:
     @catalog.component
     def ForBlockStmt(lst: list[str]) -> str:
-        return """<ul>{for x in lst: <Item name={x} />}</ul>"""
+        return """<ul>{for (x in lst) <><Item name={x} /></>}</ul>"""
 
     return ForBlockStmt
 
@@ -34,9 +34,9 @@ def ForDiamondStmt(catalog: Catalog) -> Component:
     @catalog.component
     def ForDiamondStmt(lst: list[str]) -> str:
         return """
-        <ul>{
-            for x in lst:
-                <>
+        <ul>
+            {
+                for (x in lst) <>
                     <Item name={x} />
                 </>
             }
@@ -58,13 +58,9 @@ def ForIndex(catalog: Catalog) -> Component:
         return """
         <>
         {
-            for x in enumerate(lst) {
-                if x[0] > 0 {
-                    <>,{x[1]}</>
-                }
-                else {
-                    <>{x[1]}</>
-                }
+            for (x in enumerate(lst)) {
+                if (x[0] > 0) <>,</>;
+                <>{x[1]}</>
             }
         }
         </>
@@ -77,15 +73,24 @@ def ForIndex(catalog: Catalog) -> Component:
     "template, lst,expected",
     [
         pytest.param(
-            "<ForStmt lst={lst}/>", ["a", "b"], "<ul><li>a</li><li>b</li></ul>"
+            "<ForStmt lst={lst}/>",
+            ["a", "b"],
+            "<ul><li>a</li><li>b</li></ul>",
+            id="for-stmt",
         ),
         pytest.param(
-            "<ForBlockStmt lst={lst}/>", ["a", "b"], "<ul><li>a</li><li>b</li></ul>"
+            "<ForBlockStmt lst={lst}/>",
+            ["a", "b"],
+            "<ul><li>a</li><li>b</li></ul>",
+            id="for-block",
         ),
         pytest.param(
-            "<ForDiamondStmt lst={lst}/>", ["a", "b"], "<ul><li>a</li><li>b</li></ul>"
+            "<ForDiamondStmt lst={lst}/>",
+            ["a", "b"],
+            "<ul><li>a</li><li>b</li></ul>",
+            id="for-diamond",
         ),
-        pytest.param("<ForIndex lst={lst}/>", ["a", "b", "c"], "a,b,c"),
+        pytest.param("<ForIndex lst={lst}/>", ["a", "b", "c"], "a,b,c", id="for-index"),
     ],
 )
 def test_for(catalog: Catalog, template: str, lst: list[str], expected: str):

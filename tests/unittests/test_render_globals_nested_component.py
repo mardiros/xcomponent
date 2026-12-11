@@ -28,8 +28,9 @@ def HelloWebPage(catalog: Catalog):
             <>
                 <title>{globals.title}</title>
                 {
-                    if globals.description:
+                    if (globals.description) <>
                         <meta name="description" content={globals.description}/>
+                    </>
                 }
                 <meta charset="UTF-8"/>
             </>

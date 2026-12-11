@@ -25,7 +25,7 @@ def HelloWorld(catalog: Catalog) -> Component:
     @catalog.component
     def HelloWorld(person: Person | None) -> str:
         return """
-        <>Hello { if person and person.name {<>{person.name}</>} else {<>World</>} }!</>
+        <>Hello { if (person and person.name) <>{person.name}</> else <>World</> }!</>
     """
 
     return HelloWorld

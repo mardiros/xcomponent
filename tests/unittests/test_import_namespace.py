@@ -112,7 +112,7 @@ def page_catalog(
                 side_bar={<app.Sidebar/>}
                 >
                 {
-                    for app in globals.apps {
+                    for (app in globals.apps) {
                         <p>{app.name}</p>
                     }
                 }
@@ -131,7 +131,7 @@ def page_catalog(
                 side_bar={<app.Sidebar/>}
                 >
                 {
-                    for app in globals.apps {
+                    for (app in globals.apps) {
                         <P>{app.name}</P>
                     }
                 }

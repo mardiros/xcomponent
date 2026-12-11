@@ -6,11 +6,11 @@ from xcomponent import Catalog
 def components(catalog: Catalog):
     @catalog.component
     def DummyInt() -> str:
-        return """<>{let a = 42}{a}</>"""
+        return """<>{let a = 42; a}</>"""
 
     @catalog.component
     def YesNo(a: int) -> str:
-        return """<>{let b = if (a >= 1) {"Yes"} else {"No"}}{b}</>"""
+        return """<>{let b = if (a >= 1) {"Yes"} else {"No"}; b}</>"""
 
 
 @pytest.mark.parametrize(

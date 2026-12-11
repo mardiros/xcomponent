@@ -226,11 +226,11 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                if authenticated {
+                if (authenticated) <>
                   <A href={globals.request.route_path('sign_out')} hx-disable>
                     {globals.pgettext("Sign out header link", "Sign Out")}
                   </A>
-                }
+                </>
             }
             </BaseLayout>
             """,
@@ -251,16 +251,16 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                if authenticated {
+                if (authenticated) <>
                   <A href={globals.request.route_path('sign_out')} hx-disable>
                     {globals.pgettext("Sign out header link", "Sign Out")}
                   </A>
-                }
-                else {
+                </>
+                else <>
                     <A aria-label={globals.gettext("Sign in link")} href={globals.request.route_path('sign_in')} hx-disable>
                         {globals.pgettext("Sign in header link", "Sign in")}
                     </A>
-                }
+                </>
             }
             </BaseLayout>
             """,
@@ -342,9 +342,9 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                for item in menu {
+                for (item in menu) <>
                     <span>{globals.gettext("item {item}",item=item)}</span>
-                }
+                </>
             }
             </BaseLayout>
             """,
@@ -362,9 +362,9 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                for item in menu {
-                    <>{globals.gettext("item {item}",item=item)}</>
-                }
+                for (item in menu) <>
+                    {globals.gettext("item {item}",item=item)}
+                </>
             }
             </BaseLayout>
             """,
@@ -382,15 +382,13 @@ empty_comment: list[str] = []
             """
             <BaseLayout>
             {
-                if authenticated {
-                    <>
-                        {globals.username}
-                        -
-                        <A href={globals.request.route_path('sign_out')} hx-disable>
-                            {globals.pgettext("Sign out header link", "Sign Out")}
-                        </A>
-                    </>
-                }
+                if (authenticated) <>
+                    {globals.username}
+                    -
+                    <A href={globals.request.route_path('sign_out')} hx-disable>
+                        {globals.pgettext("Sign out header link", "Sign Out")}
+                    </A>
+                </>
             }
             </BaseLayout>
             """,

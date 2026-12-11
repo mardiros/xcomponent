@@ -1,4 +1,10 @@
-expression = { for_expression | if_expression | match_expression | let_expression | binary_expression | comment_expression }
+expression = { block_expression | for_expression | if_expression | match_expression | let_expression | binary_expression | comment_expression }
+
+block_expression = { whitespace* ~ "{" ~ whitespace* ~ expression_sequence ~ whitespace* ~ "}" ~ whitespace* }
+
+expression_sequence = _{
+    expression ~ (";" ~ expression)* ~ ";"?
+}
 
 binary_expression = { comment_expression* ~ whitespace* ~ term ~ (whitespace* ~ operator ~ whitespace* ~ term)* }
 
@@ -51,21 +57,24 @@ ident_raw = _{ (ASCII_ALPHA | "_" | "#") ~ (ASCII_ALPHANUMERIC | "_" | "#")* }
 whitespace      = _{ " " | "\t" | "\n" | "\r" | comment_expression }
 escape_sequence =  { "\\" ~ ("\"" | "'" | "\\" | "n" | "t" | "r") }
 
-if_condition = _{"if " ~ whitespace* ~ binary_expression ~ whitespace*}
-if_block = _{ if_condition ~ block ~ (whitespace* ~ "else" ~ whitespace* ~ block)? }
-if_markup = _{ if_condition ~ ":" ~ markup_block ~ (whitespace* ~ "else:" ~ markup_block)? }
-if_expression = { if_block | if_markup }
 
-for_condition = _{"for" ~ whitespace+ ~ ident ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~ whitespace*}
-for_block = _{ for_condition ~ block }
-for_markup = _{ for_condition ~ ":" ~ markup_block }
-for_expression = { for_block | for_markup }
+if_condition  = _{ "if " ~ whitespace* ~ "(" ~ whitespace* ~ binary_expression ~ whitespace* ~ ")" ~ whitespace* }
+if_body = _{ block_expression | fragment_expression_markup }
+else_body = _{ whitespace* ~ ("else" ~ whitespace+ ~ if_body)+}
+if_expression =  { if_condition ~ if_body ~ else_body? }
+
+for_condition  = _{ "for" ~ whitespace+ ~ "(" ~ whitespace* ~ ident ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~  whitespace* ~ ")" ~ whitespace* }
+for_body = _{ block_expression | fragment_expression_markup }
+for_expression =  { for_condition ~ for_body}
 
 let_expression = { "let" ~ whitespace+ ~ ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
-block          = _{ whitespace* ~ "{" ~ whitespace* ~ expression ~ whitespace* ~ "}" ~ whitespace* }
+markup_fragment_body       = { markup_open_fragment ~ whitespace* ~ markup_node* ~ whitespace* ~  markup_close_fragment }
+fragment_expression   = _{ whitespace* ~ markup_fragment ~ whitespace* }
+fragment_expression_markup       = { markup_open_fragment ~ markup_node* ~ markup_close_fragment }
+
 markup_block   = _{ whitespace* ~ component ~ whitespace* }
-match_arm_body = _{ block | markup_block }
+match_arm_body = _{ block_expression | markup_block }
 
 match_expression = {
     "match" ~ whitespace+ ~ expression ~ whitespace* ~ "{" ~ whitespace* ~ match_arm* ~ "}"

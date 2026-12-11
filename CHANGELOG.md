@@ -1,3 +1,9 @@
+## 0.14.0  -  2026-12-11
+
+* Breaking change: Update `if` and `for` loop syntax.
+  now parenthesis are required to construct those blocks and we keep one way
+  of construction.
+
 ## 0.13.3  -  2026-12-06
 
 * Add new method on Markup type for concatenation and bytes encoding for http responses.

@@ -290,10 +290,11 @@ pub fn eval_ast<'py>(
         AST::Block(expressions) => {
             let mut result: Vec<Literal> = Vec::new();
 
+            context.push(py, PyDict::new(py))?;
             for expression in expressions {
                 result.push(eval_ast(py, expression, catalog, context)?);
             }
-
+            context.pop();
             Ok(Literal::List(result))
         }
         AST::Unary { op, expr } => {

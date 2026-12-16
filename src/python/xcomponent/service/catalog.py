@@ -39,7 +39,6 @@ class Catalog:
     """
 
     def __init__(self) -> None:
-        self.scanned: set[ModuleType] = set()
         self._catalog = XCatalog()
 
     def render(self, content: str, **params: Any) -> str:

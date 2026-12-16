@@ -41,7 +41,7 @@ lint:
     uv run ruff check .
 
 typecheck:
-    uv run ty check src/python
+    uv run ty check src/python tests
 
 unittest testsuite=default_testsuite: develop
     uv run pytest -sxv {{testsuite}}
@@ -53,7 +53,7 @@ fmt:
     cargo fmt
     uv run ruff check --fix .
     uv run ruff format src/python tests
-    uv run ty check --fix src/python
+    uv run ty check --fix src/python tests
 
 release major_minor_patch: && changelog
     #!/bin/bash

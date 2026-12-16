@@ -44,9 +44,9 @@ dev = [
     "babel (>=2.17.0,<3.0.0)",
     "bs4>=0.0.2",
     "fastlifeweb >=0.37,<1",
-    "mypy >=1.16.0,<2",
     "pydantic>=2.11.10,<3",
     "pytest >=8.3.5,<9",
+    "ty >=1.4.0,<2",
 ]
 docs = [
     "furo >=2024.5.6",
@@ -58,13 +58,6 @@ docs = [
 
 [project.entry-points."babel.extractors"]
 xcomponent = "xcomponent.adapters.babel:extract_xcomponent"
-
-[tool.pyright]
-extraPaths = ["src/python"]
-include = ["src/python", "tests"]
-typeCheckingMode = "strict"
-reportMissingTypeStubs = false
-venvPath = ".venv"
 
 [tool.maturin]
 bindings = "pyo3"

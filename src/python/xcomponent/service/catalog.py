@@ -3,7 +3,6 @@
 import inspect
 from collections.abc import Callable, Mapping
 from functools import wraps
-from types import ModuleType
 from typing import Any, overload
 
 from xcomponent.xcore import (
@@ -113,9 +112,12 @@ class Catalog:
         }
 
         def decorator(fn: Component):
+
+            fn_name = fn.__name__  # type: ignore
+
             @wraps(fn)
             def render(*args: Any, **kwargs: Any) -> str:
-                template = self._catalog.get(component_name or fn.__name__)
+                template = self._catalog.get(component_name or fn_name)
                 context = RenderContext()
                 context.push(template.defaults)
                 if args:
@@ -131,11 +133,11 @@ class Catalog:
                 context.push(kwargs)
                 return self._catalog.render_node(template.node, context)
 
-            self.register_component(component_name or fn.__name__, fn, component_use)
+            self.register_component(component_name or fn_name, fn, component_use)
             return render
 
         if callable(name):
-            return decorator(name)
+            return decorator(name)  # type: ignore
         else:
             return decorator
 
@@ -156,11 +158,11 @@ class Catalog:
         :return: the decorated method.
         """
         if callable(name):
-            self._catalog.add_function(name.__name__, name)
+            self._catalog.add_function(name.__name__, name)  # type: ignore
             return name
 
-        def decorator(fn: Function):
-            self._catalog.add_function(name or fn.__name__, fn)
+        def decorator(fn: Function) -> Function:
+            self._catalog.add_function(name or fn.__name__, fn)  # type: ignore
             return fn
 
         return decorator

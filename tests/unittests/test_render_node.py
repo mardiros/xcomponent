@@ -1,7 +1,7 @@
 from uuid import UUID
 
 import pytest
-from bs4 import PageElement  # type: ignore
+from bs4 import Tag
 from xcomponent import Catalog, Component, XNode
 
 
@@ -238,5 +238,5 @@ def test_render_children_param_layout(catalog: Catalog, Layout: Component):
         ),
     ],
 )
-def test_render_bool_attr(soup_rendered: PageElement, soup_expected: PageElement):
+def test_render_bool_attr(soup_rendered: Tag, soup_expected: Tag):
     assert soup_rendered == soup_expected

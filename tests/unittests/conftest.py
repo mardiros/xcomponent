@@ -2,7 +2,7 @@ import re
 from collections.abc import Iterator, Mapping
 
 import pytest
-from bs4 import BeautifulSoup, PageElement  # type: ignore
+from bs4 import BeautifulSoup, PageElement
 from xcomponent import Catalog
 
 
@@ -27,7 +27,7 @@ def soup_rendered(
     rendered = catalog.render(template_string.strip(), globals=globals)
     soup = BeautifulSoup(rendered, "html.parser")
     try:
-        yield next(soup.children)  # type: ignore
+        yield next(soup.children)
     except Exception as exc:  # noqa: BLE001
         # Display the error in the assertion is a compromise
         yield exc  # type: ignore
@@ -37,4 +37,4 @@ def soup_rendered(
 def soup_expected(expected_string: str) -> PageElement:
     expected_string = re.sub(r">\s+<", "><", expected_string).strip()
     expected_soup = BeautifulSoup(expected_string, features="html.parser")
-    return next(expected_soup.children)  # type: ignore
+    return next(expected_soup.children)

@@ -41,7 +41,7 @@ lint:
     uv run ruff check .
 
 typecheck:
-    uv run mypy src/python
+    uv run ty check src/python
 
 unittest testsuite=default_testsuite: develop
     uv run pytest -sxv {{testsuite}}

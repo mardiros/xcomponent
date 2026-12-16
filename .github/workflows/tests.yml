@@ -42,7 +42,7 @@ jobs:
 
       - name: "Check types"
         run: |
-          uv run mypy src/python
+          uv run ty check src/python
 
       - name: "Run unit tests"
         run: |

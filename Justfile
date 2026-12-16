@@ -53,6 +53,7 @@ fmt:
     cargo fmt
     uv run ruff check --fix .
     uv run ruff format src/python tests
+    uv run ty check --fix src/python
 
 release major_minor_patch: && changelog
     #!/bin/bash

@@ -1,3 +1,13 @@
+## 0.15.0  -  2026-12-19
+
+* Improve `for` statement syntax. variable can be destructured as tuple using `[` and `]`.
+  Now, we can destructure dict using `{ for ([k, v] in dct.items()) <></>}`.
+  dict support call access `keys`, `values` and `items`. It may breaks previous usage
+  of `dct.keys`, `dct.values` and `dct.items` that are direct access to structure.
+  now they are special values that can't be accessed using address. `dct["keys"]`,
+  `dct["values"]` and `dct["items"]` still works.
+  See documentation for more information.
+
 ## 0.14.0  -  2026-12-11
 
 * Breaking change: Update `if` and `for` loop syntax.

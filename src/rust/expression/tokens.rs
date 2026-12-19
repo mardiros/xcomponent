@@ -184,6 +184,30 @@ impl std::fmt::Display for Pattern {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub enum ForPattern {
+    Ident(String),
+    Tuple(Vec<ForPattern>),
+}
+
+impl std::fmt::Display for ForPattern {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ForPattern::Ident(ident) => write!(f, "{}", ident.as_str()),
+            ForPattern::Tuple(patterns) => {
+                write!(f, "[")?;
+                for (i, pattern) in patterns.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{}", pattern)?;
+                }
+                write!(f, "]")
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum ExpressionToken {
     BinaryExpression(Vec<ExpressionToken>),
     UnaryExpression {
@@ -204,7 +228,7 @@ pub enum ExpressionToken {
         else_branch: Option<Box<ExpressionToken>>,
     },
     ForExpression {
-        ident: String,
+        pattern: ForPattern,
         iterable: Box<ExpressionToken>,
         body: Box<ExpressionToken>,
     },
@@ -265,10 +289,10 @@ impl std::fmt::Display for ExpressionToken {
                 }
             },
             ExpressionToken::ForExpression {
-                ident,
+                pattern,
                 iterable,
                 body,
-            } => write!(f, "for {} in {} {{ {} }}", ident, iterable, body),
+            } => write!(f, "for {} in {} {{ {} }}", pattern, iterable, body),
             ExpressionToken::BlockExpression(blocks) => {
                 write!(
                     f,

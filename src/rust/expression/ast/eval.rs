@@ -11,7 +11,7 @@ use crate::catalog::XCatalog;
 use crate::context::{Literal, LiteralKey, RenderContext, Truthy};
 use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
-use crate::expression::tokens::{ExpressionToken, UnaryOperator};
+use crate::expression::tokens::{ExpressionToken, ForPattern, UnaryOperator};
 use crate::expression::{parser::tokenize, tokens::Operator};
 use crate::markup::tokens::ToHtml;
 
@@ -276,6 +276,43 @@ fn pattern_matches(pattern: &ASTPattern, value: &Literal) -> bool {
     }
 }
 
+fn bind_pattern(
+    py: Python<'_>,
+    pattern: &ForPattern,
+    value: Literal,
+    context: &mut RenderContext,
+) -> PyResult<()> {
+    match pattern {
+        ForPattern::Ident(ident) => {
+            context.insert(LiteralKey::Str(ident.clone()), value);
+        }
+        ForPattern::Tuple(patterns) => {
+            let values = match value {
+                Literal::List(values) => values,
+                Literal::Object(pyobj) => {
+                    let mut values = Vec::new();
+                    for item in pyobj.obj().bind(py).try_iter()? {
+                        let value = Literal::downcast(py, item?)?;
+                        values.push(value);
+                    }
+                    values
+                }
+                _ => return Err(PyTypeError::new_err("Cannot destructure non-list value")),
+            };
+
+            if patterns.len() != values.len() {
+                return Err(PyTypeError::new_err("Destructuring length mismatch"));
+            }
+
+            for (pattern, value) in patterns.iter().zip(values) {
+                bind_pattern(py, pattern, value, context)?;
+            }
+        }
+    }
+
+    Ok(())
+}
+
 pub fn eval_ast<'py>(
     py: Python<'py>,
     ast: &'py AST,
@@ -518,49 +555,46 @@ pub fn eval_ast<'py>(
         }
 
         AST::ForStatement {
-            ident,
+            pattern,
             iterable,
             body,
         } => {
             let iter_lit = eval_ast(py, iterable, catalog, context)?;
+            let mut res = String::new();
 
-            // let var = params.get(iterable).map(|x| Ok(x)).unwrap_or_else(|| {
-            //     return Err(PyUnboundLocalError::new_err(format!(
-            //         "{:?} is not defined in {:?}",
-            //         ident, params
-            //     )));
-            // })?;
+            let mut eval_item = |value: Literal| -> PyResult<()> {
+                bind_pattern(py, pattern, value, context)?;
+
+                let item = eval_ast(py, body, catalog, context)?;
+                res.push_str(item.to_html(py, catalog, context)?.as_str());
+
+                context.pop();
+                Ok(())
+            };
+
             match iter_lit {
                 Literal::List(iter) => {
-                    let mut res = String::new();
-                    for v in iter {
-                        context.insert(LiteralKey::Str(ident.clone()), v);
-                        let item = eval_ast(py, body, catalog, context)?;
-                        res.push_str(item.to_html(py, catalog, context)?.as_str());
-                        context.pop()
+                    for value in iter {
+                        eval_item(value)?;
                     }
-                    Ok(Literal::Markup(res))
                 }
                 Literal::Object(pyobj) => {
-                    let mut res = String::new();
-
                     for item in pyobj.obj().bind(py).try_iter()? {
-                        let item = item?;
-                        let value = Literal::downcast(py, item)?;
-                        context.insert(LiteralKey::Str(ident.clone()), value);
-                        let item = eval_ast(py, body, catalog, context)?;
-                        res.push_str(item.to_html(py, catalog, context)?.as_str());
-                        context.pop();
+                        let value = Literal::downcast(py, item?)?;
+                        eval_item(value)?;
                     }
-
-                    Ok(Literal::Markup(res))
                 }
-                _ => Err(PyTypeError::new_err(format!(
-                    "{} {:?} is not iterable",
-                    ident, iter_lit
-                ))),
+                _ => {
+                    return Err(PyTypeError::new_err(format!(
+                        "{} {:?} is not iterable",
+                        pattern, iter_lit
+                    )));
+                }
             }
+
+            Ok(Literal::Markup(res))
         }
+
         AST::LetStatement { ident, expr } => {
             let value = eval_ast(py, expr, catalog, context)?;
             context.insert_current(LiteralKey::Str(ident.clone()), value);

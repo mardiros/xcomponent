@@ -98,11 +98,11 @@ pub fn token_to_ast(tok: &ExpressionToken, min_prec: u8) -> Result<AST, PyErr> {
             })
         }
         ExpressionToken::ForExpression {
-            ident,
+            pattern,
             iterable,
             body,
         } => Ok(AST::ForStatement {
-            ident: ident.clone(),
+            pattern: pattern.clone(),
             iterable: token_to_ast(iterable, min_prec).map(|x| Box::new(x))?,
             body: token_to_ast(body, min_prec).map(|x| Box::new(x))?,
         }),

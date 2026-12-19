@@ -285,7 +285,7 @@ fn extract_from_ast(ast: AST) -> PyResult<Vec<ExtractedMessage>> {
         }
 
         AST::ForStatement {
-            ident: _,
+            pattern: _,
             iterable: _,
             body,
         } => {

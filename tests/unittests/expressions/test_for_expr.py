@@ -58,15 +58,38 @@ def ForIndex(catalog: Catalog) -> Component:
         return """
         <>
         {
-            for (x in enumerate(lst)) {
-                if (x[0] > 0) <>,</>;
-                <>{x[1]}</>
+            for ([i, x] in enumerate(lst)) {
+                if (i > 0) <>,</>;
+                <>{x}</>
             }
         }
         </>
         """
 
     return ForIndex
+
+
+@pytest.fixture(autouse=True)
+def ForNestedDestructuring(catalog: Catalog) -> Component:
+
+    @catalog.function(name="enumerate")
+    def enumerate_(lst: list[str]):
+        return enumerate(lst)
+
+    @catalog.component
+    def ForNestedDestructuring(lst: list[tuple[str, str]]) -> str:
+        return """
+        <>
+        {
+            for ([i, [x,y]] in enumerate(lst)) {
+                if (i > 0) <>,</>;
+                <>({x},{y})</>
+            }
+        }
+        </>
+        """
+
+    return ForNestedDestructuring
 
 
 @pytest.mark.parametrize(
@@ -92,6 +115,12 @@ def ForIndex(catalog: Catalog) -> Component:
         ),
         pytest.param(
             "<ForIndex lst={lst}/>", ["a", "b", "c"], "a,b,c", id="for-iterator"
+        ),
+        pytest.param(
+            "<ForNestedDestructuring lst={lst}/>",
+            [("a", "b"), ("c", "d"), ("y", "z")],
+            "(a,b),(c,d),(y,z)",
+            id="for-nested-destructuring",
         ),
     ],
 )

@@ -8,7 +8,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
 use crate::catalog::XCatalog;
-use crate::context::{Literal, LiteralKey, RenderContext, Truthy};
+use crate::context::{BuiltinCallable, Literal, LiteralKey, RenderContext, Truthy};
 use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
 use crate::expression::tokens::{ExpressionToken, ForPattern, UnaryOperator};
@@ -393,6 +393,7 @@ pub fn eval_ast<'py>(
                 Some(Literal::Str(v)) => Ok(Literal::Str(v.clone())),
                 Some(Literal::Markup(v)) => Ok(Literal::Markup(v.clone())),
                 Some(Literal::Callable(v)) => Ok(Literal::Callable(v.clone())),
+                Some(Literal::BuiltinCallable(v)) => Ok(Literal::BuiltinCallable(v.clone())),
                 Some(Literal::Uuid(v)) => Ok(Literal::Uuid(v.clone())),
                 Some(Literal::List(v)) => Ok(Literal::List(v.clone())),
                 Some(Literal::Dict(v)) => Ok(Literal::Dict(v.clone())),
@@ -417,12 +418,25 @@ pub fn eval_ast<'py>(
             let base = eval_ast(py, &obj, &catalog, context)?;
             match base {
                 Literal::Dict(map) => {
-                    // no integer cannot be a field name here
-                    if let Some(val) = map.get(&LiteralKey::Str(field.clone())) {
-                        return Ok(val.clone());
-                    }
-                    if let Some(val) = map.get(&LiteralKey::Uuid(field.clone())) {
-                        return Ok(val.clone());
+                    match field.as_str() {
+                        "items" => {
+                            return Ok(Literal::BuiltinCallable(BuiltinCallable::DictItems(map)));
+                        }
+                        "keys" => {
+                            return Ok(Literal::BuiltinCallable(BuiltinCallable::DictKeys(map)));
+                        }
+                        "values" => {
+                            return Ok(Literal::BuiltinCallable(BuiltinCallable::DictValues(map)));
+                        }
+                        _ => {
+                            // no integer cannot be a field name here
+                            if let Some(val) = map.get(&LiteralKey::Str(field.clone())) {
+                                return Ok(val.clone());
+                            }
+                            if let Some(val) = map.get(&LiteralKey::Uuid(field.clone())) {
+                                return Ok(val.clone());
+                            }
+                        }
                     }
                     Err(PyErr::new::<pyo3::exceptions::PyKeyError, _>(format!(
                         "Field '{}' not found in {:?}",
@@ -455,13 +469,16 @@ pub fn eval_ast<'py>(
                 }
                 Literal::List(lst) => match key {
                     Literal::Int(idx) => {
-                        let real_index = if idx > 0 {
+                        let real_index = if idx >= 0 {
                             idx as isize
                         } else {
                             (lst.len() as isize + idx) as isize
                         };
                         if real_index < 0 {
-                            Err(PyIndexError::new_err(format!("Index out of range {}", idx)))
+                            Err(PyIndexError::new_err(format!(
+                                "Negative index out of range {}",
+                                idx
+                            )))
                         } else {
                             let value = lst.get(real_index as usize).ok_or_else(|| {
                                 PyIndexError::new_err(format!("Index out of range {}", idx))
@@ -515,6 +532,28 @@ pub fn eval_ast<'py>(
                     let res = catalog.call(py, ident.as_str(), &py_args, &py_kwargs)?;
                     Literal::downcast(py, res)
                 }
+                Literal::BuiltinCallable(callable) => {
+                    if !args.is_empty() || !kwargs.is_empty() {
+                        return Err(PyTypeError::new_err(
+                            "Dictionary methods do not accept arguments",
+                        ));
+                    }
+                    match callable {
+                        BuiltinCallable::DictItems(map) => Ok(Literal::List(
+                            map.into_iter()
+                                .map(|(k, v)| Literal::List(vec![k.try_into().unwrap(), v]))
+                                .collect(),
+                        )),
+                        BuiltinCallable::DictKeys(map) => Ok(Literal::List(
+                            map.into_iter()
+                                .map(|(k, _)| k.try_into().unwrap())
+                                .collect(),
+                        )),
+                        BuiltinCallable::DictValues(map) => {
+                            Ok(Literal::List(map.into_values().collect()))
+                        }
+                    }
+                }
                 Literal::Object(o) => Python::attach(|py| {
                     let res = o.obj().call(py, py_args, Some(&py_kwargs))?;
                     Literal::downcast(py, res.into_bound(py))
@@ -565,7 +604,6 @@ pub fn eval_ast<'py>(
             let iter_lit = eval_ast(py, iterable, catalog, context)?;
             let mut res = String::new();
 
-            error!(":::::::::::::::::::::::::::::::::::");
             let mut eval_item = |value: Literal| -> PyResult<()> {
                 bind_pattern(py, pattern, value, context)?;
 
@@ -576,9 +614,6 @@ pub fn eval_ast<'py>(
                 Ok(())
             };
 
-            error!(":::::::::::::::::::::::::::::::::::");
-            error!("{:?}", iter_lit);
-            error!(":::::::::::::::::::::::::::::::::::");
             match iter_lit {
                 Literal::List(iter) => {
                     for value in iter {
@@ -586,11 +621,8 @@ pub fn eval_ast<'py>(
                     }
                 }
                 Literal::Dict(hashmap) => {
-                    for (key, value) in hashmap {
-                        let key: Literal = key.try_into()?;
-                        error!(":::::::::::::::::::::::::::::::::::");
-                        error!("{:?}", vec![key.clone(), value.clone()]);
-                        eval_item(Literal::List(vec![key, value]))?;
+                    for key in hashmap.keys() {
+                        eval_item(key.clone().try_into()?)?;
                     }
                 }
                 Literal::Object(pyobj) => {

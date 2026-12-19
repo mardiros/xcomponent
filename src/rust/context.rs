@@ -3,7 +3,7 @@ use std::fmt;
 
 use pyo3::exceptions::PyTypeError;
 use pyo3::marker::Python;
-use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString};
+use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString, PyTuple};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
 use crate::catalog::XCatalog;
@@ -95,6 +95,13 @@ impl Clone for PyObj {
 }
 
 #[derive(Debug, Clone, IntoPyObject)]
+pub enum BuiltinCallable {
+    DictItems(HashMap<LiteralKey, Literal>),
+    DictKeys(HashMap<LiteralKey, Literal>),
+    DictValues(HashMap<LiteralKey, Literal>),
+}
+
+#[derive(Debug, Clone, IntoPyObject)]
 pub enum Literal {
     None(()),
     Bool(bool),
@@ -107,6 +114,7 @@ pub enum Literal {
     Dict(HashMap<LiteralKey, Literal>),
     Callable(String), // the name of the callable
     Object(PyObj),
+    BuiltinCallable(BuiltinCallable),
 }
 
 impl TryFrom<LiteralKey> for Literal {
@@ -123,7 +131,13 @@ impl TryFrom<LiteralKey> for Literal {
 
 impl Literal {
     pub fn downcast<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> Result<Self, PyErr> {
-        if value.cast::<PyAny>()?.get_type().name()? == "str" {
+        if let Ok(key) = value.extract::<LiteralKey>() {
+            match key {
+                LiteralKey::Int(v) => Ok(Literal::Int(v)),
+                LiteralKey::Str(v) => Ok(Literal::Str(v)),
+                LiteralKey::Uuid(v) => Ok(Literal::Uuid(v)),
+            }
+        } else if value.cast::<PyAny>()?.get_type().name()? == "str" {
             return Ok(Literal::Str(value.to_string()));
         } else if value.cast::<PyAny>()?.get_type().name()? == "Markup" {
             return Ok(Literal::Markup(value.to_string()));
@@ -136,6 +150,12 @@ impl Literal {
         } else if let Ok(v) = value.extract::<XNode>() {
             return Ok(Literal::XNode(v));
         } else if let Ok(seq) = value.cast::<PyList>() {
+            let mut items = Vec::with_capacity(seq.len());
+            for item in seq.iter() {
+                items.push(Literal::downcast(py, item)?);
+            }
+            Ok(Literal::List(items))
+        } else if let Ok(seq) = value.cast::<PyTuple>() {
             let mut items = Vec::with_capacity(seq.len());
             for item in seq.iter() {
                 items.push(Literal::downcast(py, item)?);
@@ -199,6 +219,7 @@ impl Literal {
                 }
                 dict.into_any()
             }
+            Literal::BuiltinCallable(v) => v.clone().into_pyobject(py).unwrap().into_any(), // wrong ?
         };
         ret
     }
@@ -214,7 +235,7 @@ impl Truthy for Literal {
             Literal::Markup(s) => !s.is_empty(),
             Literal::Uuid(_) => true,
             Literal::XNode(_) => true,
-            Literal::Callable(_) => true,
+            Literal::Callable(_) | Literal::BuiltinCallable(_) => true,
             Literal::Object(o) => Python::attach(|py| {
                 let builtins = PyModule::import(py, "builtins").unwrap();
                 let boolcls = builtins.getattr("bool").unwrap();
@@ -243,6 +264,11 @@ impl ToHtml for Literal {
             Literal::Str(s) => Ok(html_escape::encode_text(s).to_string()),
             Literal::Markup(s) => Ok(format!("{}", s)),
             Literal::Callable(s) => Ok(format!("{}()", s)),
+            Literal::BuiltinCallable(callable) => Ok(match callable {
+                BuiltinCallable::DictKeys(_) => ".keys()".to_string(),
+                BuiltinCallable::DictValues(_) => ".values()".to_string(),
+                BuiltinCallable::DictItems(_) => ".items()".to_string(),
+            }),
             Literal::Uuid(uuid) => Ok(format!(
                 "{}-{}-{}-{}-{}",
                 &uuid[0..8],

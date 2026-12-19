@@ -541,6 +541,20 @@ pub fn eval_ast<'py>(
                     }
                     Ok(Literal::Markup(res))
                 }
+                Literal::Object(pyobj) => {
+                    let mut res = String::new();
+
+                    for item in pyobj.obj().bind(py).try_iter()? {
+                        let item = item?;
+                        let value = Literal::downcast(py, item)?;
+                        context.insert(LiteralKey::Str(ident.clone()), value);
+                        let item = eval_ast(py, body, catalog, context)?;
+                        res.push_str(item.to_html(py, catalog, context)?.as_str());
+                        context.pop();
+                    }
+
+                    Ok(Literal::Markup(res))
+                }
                 _ => Err(PyTypeError::new_err(format!(
                     "{} {:?} is not iterable",
                     ident, iter_lit

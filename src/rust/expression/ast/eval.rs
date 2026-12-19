@@ -8,10 +8,10 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
 use crate::catalog::XCatalog;
-use crate::context::{Literal, LiteralKey, RenderContext, Truthy};
+use crate::context::{BuiltinCallable, Literal, LiteralKey, RenderContext, Truthy};
 use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
-use crate::expression::tokens::{ExpressionToken, UnaryOperator};
+use crate::expression::tokens::{ExpressionToken, ForPattern, UnaryOperator};
 use crate::expression::{parser::tokenize, tokens::Operator};
 use crate::markup::tokens::ToHtml;
 
@@ -276,6 +276,46 @@ fn pattern_matches(pattern: &ASTPattern, value: &Literal) -> bool {
     }
 }
 
+fn bind_pattern(
+    py: Python<'_>,
+    pattern: &ForPattern,
+    value: Literal,
+    context: &mut RenderContext,
+) -> PyResult<()> {
+    match pattern {
+        ForPattern::Ident(ident) => {
+            context.insert(LiteralKey::Str(ident.clone()), value);
+        }
+        ForPattern::Tuple(patterns) => {
+            let values = match value.clone() {
+                Literal::List(values) => values,
+                Literal::Object(pyobj) => {
+                    let mut values = Vec::new();
+                    for item in pyobj.obj().bind(py).try_iter()? {
+                        let value = Literal::downcast(py, item?)?;
+                        values.push(value);
+                    }
+                    values
+                }
+                _ => return Err(PyTypeError::new_err("Cannot destructure non-list value")),
+            };
+
+            if patterns.len() != values.len() {
+                return Err(PyTypeError::new_err(format!(
+                    "Destructuring length mismatch : {} with values {:?}",
+                    pattern, value
+                )));
+            }
+
+            for (pattern, value) in patterns.iter().zip(values) {
+                bind_pattern(py, pattern, value, context)?;
+            }
+        }
+    }
+
+    Ok(())
+}
+
 pub fn eval_ast<'py>(
     py: Python<'py>,
     ast: &'py AST,
@@ -353,6 +393,7 @@ pub fn eval_ast<'py>(
                 Some(Literal::Str(v)) => Ok(Literal::Str(v.clone())),
                 Some(Literal::Markup(v)) => Ok(Literal::Markup(v.clone())),
                 Some(Literal::Callable(v)) => Ok(Literal::Callable(v.clone())),
+                Some(Literal::BuiltinCallable(v)) => Ok(Literal::BuiltinCallable(v.clone())),
                 Some(Literal::Uuid(v)) => Ok(Literal::Uuid(v.clone())),
                 Some(Literal::List(v)) => Ok(Literal::List(v.clone())),
                 Some(Literal::Dict(v)) => Ok(Literal::Dict(v.clone())),
@@ -377,12 +418,25 @@ pub fn eval_ast<'py>(
             let base = eval_ast(py, &obj, &catalog, context)?;
             match base {
                 Literal::Dict(map) => {
-                    // no integer cannot be a field name here
-                    if let Some(val) = map.get(&LiteralKey::Str(field.clone())) {
-                        return Ok(val.clone());
-                    }
-                    if let Some(val) = map.get(&LiteralKey::Uuid(field.clone())) {
-                        return Ok(val.clone());
+                    match field.as_str() {
+                        "items" => {
+                            return Ok(Literal::BuiltinCallable(BuiltinCallable::DictItems(map)));
+                        }
+                        "keys" => {
+                            return Ok(Literal::BuiltinCallable(BuiltinCallable::DictKeys(map)));
+                        }
+                        "values" => {
+                            return Ok(Literal::BuiltinCallable(BuiltinCallable::DictValues(map)));
+                        }
+                        _ => {
+                            // no integer cannot be a field name here
+                            if let Some(val) = map.get(&LiteralKey::Str(field.clone())) {
+                                return Ok(val.clone());
+                            }
+                            if let Some(val) = map.get(&LiteralKey::Uuid(field.clone())) {
+                                return Ok(val.clone());
+                            }
+                        }
                     }
                     Err(PyErr::new::<pyo3::exceptions::PyKeyError, _>(format!(
                         "Field '{}' not found in {:?}",
@@ -415,13 +469,16 @@ pub fn eval_ast<'py>(
                 }
                 Literal::List(lst) => match key {
                     Literal::Int(idx) => {
-                        let real_index = if idx > 0 {
+                        let real_index = if idx >= 0 {
                             idx as isize
                         } else {
                             (lst.len() as isize + idx) as isize
                         };
                         if real_index < 0 {
-                            Err(PyIndexError::new_err(format!("Index out of range {}", idx)))
+                            Err(PyIndexError::new_err(format!(
+                                "Negative index out of range {}",
+                                idx
+                            )))
                         } else {
                             let value = lst.get(real_index as usize).ok_or_else(|| {
                                 PyIndexError::new_err(format!("Index out of range {}", idx))
@@ -475,6 +532,28 @@ pub fn eval_ast<'py>(
                     let res = catalog.call(py, ident.as_str(), &py_args, &py_kwargs)?;
                     Literal::downcast(py, res)
                 }
+                Literal::BuiltinCallable(callable) => {
+                    if !args.is_empty() || !kwargs.is_empty() {
+                        return Err(PyTypeError::new_err(
+                            "Dictionary methods do not accept arguments",
+                        ));
+                    }
+                    match callable {
+                        BuiltinCallable::DictItems(map) => Ok(Literal::List(
+                            map.into_iter()
+                                .map(|(k, v)| Literal::List(vec![k.try_into().unwrap(), v]))
+                                .collect(),
+                        )),
+                        BuiltinCallable::DictKeys(map) => Ok(Literal::List(
+                            map.into_iter()
+                                .map(|(k, _)| k.try_into().unwrap())
+                                .collect(),
+                        )),
+                        BuiltinCallable::DictValues(map) => {
+                            Ok(Literal::List(map.into_values().collect()))
+                        }
+                    }
+                }
                 Literal::Object(o) => Python::attach(|py| {
                     let res = o.obj().call(py, py_args, Some(&py_kwargs))?;
                     Literal::downcast(py, res.into_bound(py))
@@ -518,49 +597,51 @@ pub fn eval_ast<'py>(
         }
 
         AST::ForStatement {
-            ident,
+            pattern,
             iterable,
             body,
         } => {
             let iter_lit = eval_ast(py, iterable, catalog, context)?;
+            let mut res = String::new();
 
-            // let var = params.get(iterable).map(|x| Ok(x)).unwrap_or_else(|| {
-            //     return Err(PyUnboundLocalError::new_err(format!(
-            //         "{:?} is not defined in {:?}",
-            //         ident, params
-            //     )));
-            // })?;
+            let mut eval_item = |value: Literal| -> PyResult<()> {
+                bind_pattern(py, pattern, value, context)?;
+
+                let item = eval_ast(py, body, catalog, context)?;
+                res.push_str(item.to_html(py, catalog, context)?.as_str());
+
+                context.pop();
+                Ok(())
+            };
+
             match iter_lit {
                 Literal::List(iter) => {
-                    let mut res = String::new();
-                    for v in iter {
-                        context.insert(LiteralKey::Str(ident.clone()), v);
-                        let item = eval_ast(py, body, catalog, context)?;
-                        res.push_str(item.to_html(py, catalog, context)?.as_str());
-                        context.pop()
+                    for value in iter {
+                        eval_item(value)?;
                     }
-                    Ok(Literal::Markup(res))
+                }
+                Literal::Dict(hashmap) => {
+                    for key in hashmap.keys() {
+                        eval_item(key.clone().try_into()?)?;
+                    }
                 }
                 Literal::Object(pyobj) => {
-                    let mut res = String::new();
-
                     for item in pyobj.obj().bind(py).try_iter()? {
-                        let item = item?;
-                        let value = Literal::downcast(py, item)?;
-                        context.insert(LiteralKey::Str(ident.clone()), value);
-                        let item = eval_ast(py, body, catalog, context)?;
-                        res.push_str(item.to_html(py, catalog, context)?.as_str());
-                        context.pop();
+                        let value = Literal::downcast(py, item?)?;
+                        eval_item(value)?;
                     }
-
-                    Ok(Literal::Markup(res))
                 }
-                _ => Err(PyTypeError::new_err(format!(
-                    "{} {:?} is not iterable",
-                    ident, iter_lit
-                ))),
+                _ => {
+                    return Err(PyTypeError::new_err(format!(
+                        "{} {:?} is not iterable",
+                        pattern, iter_lit
+                    )));
+                }
             }
+
+            Ok(Literal::Markup(res))
         }
+
         AST::LetStatement { ident, expr } => {
             let value = eval_ast(py, expr, catalog, context)?;
             context.insert_current(LiteralKey::Str(ident.clone()), value);

@@ -6,7 +6,7 @@ use pest_derive::Parser;
 use pyo3::PyErr;
 use pyo3::exceptions::PySyntaxError;
 
-use crate::expression::tokens::{ExpressionToken, MatchArm, Pattern};
+use crate::expression::tokens::{ExpressionToken, ForPattern, MatchArm, Pattern};
 use crate::markup::parser::parse_markup;
 
 use super::tokens::{PostfixOp, UnaryOperator};
@@ -71,6 +71,26 @@ fn parse_match_arm(pair: Pair<Rule>) -> Result<MatchArm, String> {
     };
 
     Ok(MatchArm { pattern, body })
+}
+
+fn parse_for_pattern(pair: Pair<Rule>) -> Result<ForPattern, String> {
+    match pair.as_rule() {
+        Rule::ident => Ok(ForPattern::Ident(pair.as_str().to_string())),
+
+        Rule::tuple_pattern => {
+            let patterns = pair
+                .into_inner()
+                .filter(|p| matches!(p.as_rule(), Rule::for_pattern | Rule::ident))
+                .map(parse_for_pattern)
+                .collect::<Result<Vec<_>, _>>()?;
+
+            Ok(ForPattern::Tuple(patterns))
+        }
+
+        Rule::for_pattern => parse_for_pattern(pair.into_inner().next().unwrap()),
+
+        _ => unreachable!("Unexpected rule: {:?}", pair.as_rule()),
+    }
 }
 
 fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
@@ -170,20 +190,21 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
         }
         Rule::for_expression => {
             let mut inner = pair.into_inner();
-            let ident = inner.next().unwrap().as_str().to_string();
+
+            let pattern = parse_for_pattern(inner.next().unwrap())?;
 
             let iterable_expr = inner.next().unwrap();
             let iterable = Box::new(parse_expression_token(iterable_expr)?);
 
             let body_pair = inner.next().unwrap();
             let body = Box::new(parse_expression_token(body_pair)?);
+
             Ok(ExpressionToken::ForExpression {
-                ident,
+                pattern,
                 iterable,
                 body,
             })
         }
-
         Rule::match_expression => {
             let mut inner = pair.into_inner();
 

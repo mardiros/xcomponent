@@ -1,5 +1,5 @@
 use crate::context::Literal;
-use crate::expression::tokens::{Operator, UnaryOperator};
+use crate::expression::tokens::{ForPattern, Operator, UnaryOperator};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
@@ -46,7 +46,7 @@ pub enum AST {
         arms: Vec<ASTMatchArm>,
     },
     ForStatement {
-        ident: String,
+        pattern: ForPattern,
         iterable: Box<AST>,
         body: Box<AST>,
     },

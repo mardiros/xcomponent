@@ -69,8 +69,6 @@ for_expression =  { for_condition ~ for_body}
 
 let_expression = { "let" ~ whitespace+ ~ ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
-markup_fragment_body       = { markup_open_fragment ~ whitespace* ~ markup_node* ~ whitespace* ~  markup_close_fragment }
-fragment_expression   = _{ whitespace* ~ markup_fragment ~ whitespace* }
 fragment_expression_markup       = { markup_open_fragment ~ markup_node* ~ markup_close_fragment }
 
 markup_block   = _{ whitespace* ~ component ~ whitespace* }

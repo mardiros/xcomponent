@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from xcomponent import Catalog, Component
 
@@ -92,8 +94,26 @@ def ForNestedDestructuring(catalog: Catalog) -> Component:
     return ForNestedDestructuring
 
 
+@pytest.fixture(autouse=True)
+def ForDict(catalog: Catalog) -> Component:
+
+    @catalog.component
+    def ForDict(dct: dict[str, str]) -> str:
+        return """
+        <>|{
+            for ([k, v] in dct) {
+                <>"{k}":"{v}"|</>
+            }
+        }
+        </>
+        """
+
+    return ForDict
+
+
+
 @pytest.mark.parametrize(
-    "template, lst,expected",
+    "template,lst,expected",
     [
         pytest.param(
             "<ForStmt lst={lst}/>",
@@ -126,3 +146,18 @@ def ForNestedDestructuring(catalog: Catalog) -> Component:
 )
 def test_for(catalog: Catalog, template: str, lst: list[str], expected: str):
     assert catalog.render(template, lst=lst) == expected
+
+
+@pytest.mark.parametrize(
+    "template,lst,expected",
+    [
+        pytest.param(
+            "<ForDict dct={lst}/>",
+            {"a": "A", "m": "M", "z": "Z"},
+            '|"z":"Z"|"m":"M"|"a":"A"|',
+            id="for-dict-destructuring",
+        ),
+    ],
+)
+def test_for_dict(catalog: Catalog, template: str, lst: list[str], expected: str):
+    assert set(catalog.render(template, lst=lst).split("|")) == set(expected.split("|"))

@@ -287,7 +287,7 @@ fn bind_pattern(
             context.insert(LiteralKey::Str(ident.clone()), value);
         }
         ForPattern::Tuple(patterns) => {
-            let values = match value {
+            let values = match value.clone() {
                 Literal::List(values) => values,
                 Literal::Object(pyobj) => {
                     let mut values = Vec::new();
@@ -301,7 +301,10 @@ fn bind_pattern(
             };
 
             if patterns.len() != values.len() {
-                return Err(PyTypeError::new_err("Destructuring length mismatch"));
+                return Err(PyTypeError::new_err(format!(
+                    "Destructuring length mismatch : {} with values {:?}",
+                    pattern, value
+                )));
             }
 
             for (pattern, value) in patterns.iter().zip(values) {
@@ -562,6 +565,7 @@ pub fn eval_ast<'py>(
             let iter_lit = eval_ast(py, iterable, catalog, context)?;
             let mut res = String::new();
 
+            error!(":::::::::::::::::::::::::::::::::::");
             let mut eval_item = |value: Literal| -> PyResult<()> {
                 bind_pattern(py, pattern, value, context)?;
 
@@ -572,10 +576,21 @@ pub fn eval_ast<'py>(
                 Ok(())
             };
 
+            error!(":::::::::::::::::::::::::::::::::::");
+            error!("{:?}", iter_lit);
+            error!(":::::::::::::::::::::::::::::::::::");
             match iter_lit {
                 Literal::List(iter) => {
                     for value in iter {
                         eval_item(value)?;
+                    }
+                }
+                Literal::Dict(hashmap) => {
+                    for (key, value) in hashmap {
+                        let key: Literal = key.try_into()?;
+                        error!(":::::::::::::::::::::::::::::::::::");
+                        error!("{:?}", vec![key.clone(), value.clone()]);
+                        eval_item(Literal::List(vec![key, value]))?;
                     }
                 }
                 Literal::Object(pyobj) => {

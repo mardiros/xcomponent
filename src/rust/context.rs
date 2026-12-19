@@ -109,6 +109,18 @@ pub enum Literal {
     Object(PyObj),
 }
 
+impl TryFrom<LiteralKey> for Literal {
+    type Error = PyErr;
+
+    fn try_from(key: LiteralKey) -> Result<Self, Self::Error> {
+        match key {
+            LiteralKey::Int(i) => Ok(Literal::Int(i)),
+            LiteralKey::Str(s) => Ok(Literal::Str(s)),
+            LiteralKey::Uuid(u) => Ok(Literal::Uuid(u)),
+        }
+    }
+}
+
 impl Literal {
     pub fn downcast<'py>(py: Python<'py>, value: Bound<'py, PyAny>) -> Result<Self, PyErr> {
         if value.cast::<PyAny>()?.get_type().name()? == "str" {

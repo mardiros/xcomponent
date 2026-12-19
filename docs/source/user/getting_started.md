@@ -429,6 +429,21 @@ Example:
 {for (x in my_list) <><Item item={x}/></>}
 ```
 
+#### Destructuring
+
+```jsx
+{/* alternative syntax to for statement for markup body only. */}
+{for ([k, v] in my_dict.items()) <><Item key={k} item={v}/></>}
+
+{/* netsted destructuring, note that enumerate function is has to be registered. */}
+{
+    for ([i, [k, v]] in enumerate(dct.items())) {
+        if (i > 0) <>,</>;
+        <>{k}: {v}</>
+    }
+}
+```
+
 ### Match Syntax
 
 For pattern matching, the match keyword is used like this:

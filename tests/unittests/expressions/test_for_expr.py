@@ -1,7 +1,16 @@
 from typing import Any
 
 import pytest
-from xcomponent import Catalog, Component
+from xcomponent import Catalog, Component, Function
+
+
+@pytest.fixture(autouse=True)
+def enumerate_(catalog: Catalog) -> Function:
+    @catalog.function(name="enumerate")
+    def enumerate_(lst: list[Any]):
+        return enumerate(lst)
+
+    return enumerate_
 
 
 @pytest.fixture(autouse=True)
@@ -51,10 +60,6 @@ def ForDiamondStmt(catalog: Catalog) -> Component:
 @pytest.fixture(autouse=True)
 def ForIndex(catalog: Catalog) -> Component:
 
-    @catalog.function(name="enumerate")
-    def enumerate_(lst: list[str]):
-        return enumerate(lst)
-
     @catalog.component
     def ForIndex(lst: list[str]) -> str:
         return """
@@ -73,10 +78,6 @@ def ForIndex(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def ForNestedDestructuring(catalog: Catalog) -> Component:
-
-    @catalog.function(name="enumerate")
-    def enumerate_(lst: list[str]):
-        return enumerate(lst)
 
     @catalog.component
     def ForNestedDestructuring(lst: list[tuple[str, str]]) -> str:
@@ -130,10 +131,6 @@ def ForDictItems(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def ForEnumDict(catalog: Catalog) -> Component:
-
-    @catalog.function(name="enumerate")
-    def enumerate_(lst: list[Any]):
-        return list(enumerate(lst))
 
     @catalog.component
     def ForEnumDict(dct: dict[str, str]) -> str:

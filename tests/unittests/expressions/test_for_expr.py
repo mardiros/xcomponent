@@ -51,7 +51,7 @@ def ForIndex(catalog: Catalog) -> Component:
 
     @catalog.function(name="enumerate")
     def enumerate_(lst: list[str]):
-        return list(enumerate(lst))
+        return enumerate(lst)
 
     @catalog.component
     def ForIndex(lst: list[str]) -> str:
@@ -90,7 +90,9 @@ def ForIndex(catalog: Catalog) -> Component:
             "<ul><li>a</li><li>b</li></ul>",
             id="for-diamond",
         ),
-        pytest.param("<ForIndex lst={lst}/>", ["a", "b", "c"], "a,b,c", id="for-index"),
+        pytest.param(
+            "<ForIndex lst={lst}/>", ["a", "b", "c"], "a,b,c", id="for-iterator"
+        ),
     ],
 )
 def test_for(catalog: Catalog, template: str, lst: list[str], expected: str):

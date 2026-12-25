@@ -1,3 +1,6 @@
+from typing import Any
+
+import pytest
 from xcomponent import Markup
 
 
@@ -15,3 +18,20 @@ def test_markup_add():
 
 def test_markup_encode():
     assert Markup("<a>").encode() == b"<a>"
+
+
+def test_markup_eq():
+    assert Markup("<a>") == Markup("<a>")
+
+
+@pytest.mark.parametrize(
+    "self,other",
+    [
+        (Markup("<a>"), Markup("<b>")),
+        (Markup("<a>"), "<a>"),
+        (Markup("<a>"), True),
+        (Markup("<a>"), object()),
+    ],
+)
+def test_markup_neq(self: Markup, other: Any):
+    assert self != other

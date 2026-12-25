@@ -50,4 +50,10 @@ impl PyMarkup {
     pub fn __repr__(&self) -> String {
         format!("Markup({:?})", self.value)
     }
+
+    #[pyo3(name = "__eq__")]
+    pub fn __eq__(&self, other: &PyMarkup) -> bool {
+        self.value == other.value
+    }
+
 }

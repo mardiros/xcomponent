@@ -1,3 +1,7 @@
+## 0.15.1  -  2026-12-25
+
+* Implement `__eq__` for the Markup type. 
+
 ## 0.15.0  -  2026-12-19
 
 * Improve `for` statement syntax. variable can be destructured as tuple using `[` and `]`.

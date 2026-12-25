@@ -1,3 +1,7 @@
+## 0.15.2  -  2026-12-25
+
+* Disable build on apple x64 
+
 ## 0.15.1  -  2026-12-25
 
 * Implement `__eq__` for the Markup type. 

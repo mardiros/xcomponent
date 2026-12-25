@@ -66,8 +66,8 @@ jobs:
             manylinux: musllinux_1_1
             target: armv7
 
-          - os: macos
-            target: x86_64
+          # - os: macos
+          #   target: x86_64
           - os: macos
             target: aarch64
 

@@ -7,6 +7,7 @@ use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString, PyTuple};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
 use crate::catalog::XCatalog;
+use crate::markup::document::{XDocument};
 use crate::markup::tokens::{ToHtml, XNode};
 
 pub trait Truthy {
@@ -347,6 +348,17 @@ impl RenderContext {
             shadow_context.insert(gblk, glb.clone());
         }
         shadow_context
+    }
+
+    pub fn load_imports(&mut self, xdoc: &XDocument) -> PyResult<()> {
+        for import in xdoc.imports.as_slice() {
+            // Resolve namespace
+            // Retrieve requested components
+            // Register them in the local catalog
+            error!("{:?}", import);
+        }
+
+        Ok(())
     }
 
     pub fn push_ns<'py>(&mut self, py: Python<'py>, params: Bound<'py, PyDict>) -> PyResult<()> {

@@ -213,7 +213,7 @@ impl ToHtml for XElement {
                     .copy()?;
                 context.push_ns(py, namespaces.clone())?;
 
-                let node = py_template.getattr("node")?.extract::<XNode>()?;
+                let node = py_template.getattr("root")?.extract::<XNode>()?;
                 let node_attrs = py_template.getattr("defaults")?.cast::<PyDict>()?.copy()?;
 
                 for (name, attrnode) in self.attrs() {
@@ -366,7 +366,7 @@ impl ToHtml for XNSElement {
             Literal::Object(o) => {
                 // result.push_str(format!("{:?}", nscatalog).as_str());
                 let template = o.obj().call_method1(py, "get", (self.name(),))?;
-                let xnode = template.getattr(py, "node")?;
+                let xnode = template.getattr(py, "root")?;
 
                 let namespaces = template.getattr(py, "namespaces")?;
                 let pynamespaces: &Bound<'_, PyDict> = namespaces.bind(py).cast().unwrap();

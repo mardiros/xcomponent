@@ -13,7 +13,7 @@ def test_component():
     catalog = XCatalog()
     catalog.add_component("H1", H1(""), {"text": str}, {}, {})
     template = catalog.get("H1")
-    assert template.node.unwrap() == XElement(
+    assert template.xdoc.root.unwrap() == XElement(
         name="h1",
         attrs={"class": XNode.Text(XText("5xl"))},
         children=[

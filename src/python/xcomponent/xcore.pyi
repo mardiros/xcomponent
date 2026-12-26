@@ -120,7 +120,8 @@ def extract_expr_i18n_messages(
     """
 
 class XTemplate:
-    node: XNode
+    xdoc: XDocument
+    root: XNode
     params: Mapping[str, type | Any]
     defaults: Mapping[str, Any]
 
@@ -139,6 +140,7 @@ class XCatalog:
     def add_function(self, name: str, fn: Callable[..., Any]) -> None: ...
     def get(self, name: str) -> XTemplate: ...
     def render_node(self, node: XNode, params: RenderContext) -> str: ...
+    def render_doc(self, xdoc: XDocument, params: RenderContext) -> str: ...
     def render(self, template: str, **params: dict[str, Any]) -> str: ...
 
 class RenderContext:

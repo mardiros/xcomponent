@@ -2,8 +2,8 @@ use pyo3::prelude::*;
 
 use crate::markup::tokens::XNode;
 
-#[pyclass]
-#[derive(Debug)]
+#[pyclass(from_py_object)]
+#[derive(Debug, Clone)]
 pub struct XDocument {
     pub imports: Vec<XImport>,
     pub root: XNode,
@@ -12,20 +12,25 @@ pub struct XDocument {
 #[pymethods]
 impl XDocument {
     #[getter]
-    fn root(&self) -> XNode {
+    pub fn imports(&self) -> Vec<XImport> {
+        self.imports.clone()
+    }
+
+    #[getter]
+    pub fn root(&self) -> XNode {
         self.root.clone()
     }
 }
 
-#[pyclass]
-#[derive(Debug)]
+#[pyclass(skip_from_py_object)]
+#[derive(Debug, Clone)]
 pub struct XImport {
     pub namespace: String,
     pub components: Vec<XImportItem>,
 }
 
-#[pyclass]
-#[derive(Debug)]
+#[pyclass(skip_from_py_object)]
+#[derive(Debug, Clone)]
 pub struct XImportItem {
     pub name: String,
     pub alias: Option<String>,

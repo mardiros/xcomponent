@@ -8,6 +8,7 @@ use pyo3::{
 use crate::{
     context::RenderContext,
     markup::{
+        document::XDocument,
         parser::parse_document,
         tokens::{ToHtml, XNode},
     },
@@ -38,7 +39,7 @@ impl PyCallable {
 #[pyclass(skip_from_py_object)]
 #[derive(Debug)]
 pub struct XTemplate {
-    node: Py<XNode>,
+    xdoc: Py<XDocument>,
     params: Py<PyDict>,
     defaults: Py<PyDict>,
     namespaces: Py<PyDict>,
@@ -48,13 +49,13 @@ pub struct XTemplate {
 impl XTemplate {
     #[new]
     pub fn new(
-        node: Py<XNode>,
+        xdoc: Py<XDocument>,
         params: Py<PyDict>,
         defaults: Py<PyDict>,
         namespaces: Py<PyDict>,
     ) -> Self {
         XTemplate {
-            node,
+            xdoc,
             params,
             defaults,
             namespaces,
@@ -62,8 +63,17 @@ impl XTemplate {
     }
 
     #[getter]
-    pub fn node<'py>(&self, py: Python<'py>) -> &Bound<'py, XNode> {
-        self.node.bind(py)
+    pub fn xdoc<'py>(&self, py: Python<'py>) -> &Bound<'py, XDocument> {
+        self.xdoc.bind(py)
+    }
+
+    #[getter]
+    pub fn root<'py>(&self, py: Python<'py>) -> XNode {
+        self.xdoc
+            .getattr(py, "root")
+            .unwrap()
+            .extract::<XNode>(py)
+            .unwrap()
     }
 
     #[getter]
@@ -82,7 +92,7 @@ impl XTemplate {
     }
 
     pub fn __str__<'py>(&self, py: Python<'py>) -> Result<String, PyErr> {
-        let r = self.node.getattr(py, "__repr__")?.call0(py)?;
+        let r = self.xdoc.getattr(py, "__repr__")?.call0(py)?;
         let res: String = r.extract(py)?;
         let p = self.params.getattr(py, "__repr__")?.call0(py)?;
         let pres: String = p.extract(py)?;
@@ -115,14 +125,14 @@ impl XCatalog {
         defaults: Py<PyDict>,
         namespaces: Py<PyDict>,
     ) -> PyResult<()> {
-        let node = parse_document(template).map(|t| t.root).map_err(|e| {
+        let xdoc = parse_document(template).map_err(|e| {
             pyo3::exceptions::PyValueError::new_err(format!(
                 "Cannot parse component <{}/>:\n    {}",
                 name, e
             ))
         })?;
-        let py_node = Py::new(py, node)?;
-        let template = XTemplate::new(py_node, params, defaults, namespaces);
+        let py_xdoc = Py::new(py, xdoc)?;
+        let template = XTemplate::new(py_xdoc, params, defaults, namespaces);
         info!("Registering node {}", name);
         debug!("{:?}", template);
         let py_template = Py::new(py, template)?;
@@ -179,6 +189,16 @@ impl XCatalog {
         node.to_html(py, &self, context)
     }
 
+    pub fn render_doc<'py>(
+        &self,
+        py: Python<'py>,
+        xdoc: &XDocument,
+        context: &'py mut RenderContext,
+    ) -> PyResult<String> {
+        context.load_imports(&xdoc)?;
+        xdoc.root.to_html(py, &self, context)
+    }
+
     #[pyo3(signature = (template, **kwds))]
     pub fn render<'py>(
         &self,
@@ -195,6 +215,6 @@ impl XCatalog {
         let mut context = RenderContext::new();
         context.push(py, params)?;
 
-        self.render_node(py, &xdoc.root, &mut context)
+        self.render_doc(py, &xdoc, &mut context)
     }
 }

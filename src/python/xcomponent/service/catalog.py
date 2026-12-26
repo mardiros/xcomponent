@@ -131,7 +131,7 @@ class Catalog:
                         kwargs[key] = Markup(self._catalog.render(kwargs[key]))
 
                 context.push(kwargs)
-                return self._catalog.render_node(template.node, context)
+                return self._catalog.render_doc(template.xdoc, context)
 
             self.register_component(component_name or fn_name, fn, component_use)
             return render

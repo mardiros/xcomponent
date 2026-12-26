@@ -1395,6 +1395,7 @@ wheels = [
 name = "xcomponent"
 version = "0.15.2"
 source = { editable = "." }
+default-groups = []
 
 [package.optional-dependencies]
 docs = [

@@ -43,11 +43,14 @@ lint:
 typecheck:
     uv run ty check src/python tests
 
-unittest testsuite=default_testsuite: develop
+unittest testsuite=default_testsuite:
     uv run pytest -sxv {{testsuite}}
 
-lf: develop
+lf:
     uv run pytest --lf -svvv
+
+wip:
+    uv run pytest -m wip -svvv
 
 fmt:
     cargo fmt

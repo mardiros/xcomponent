@@ -59,6 +59,13 @@ docs = [
 [project.entry-points."babel.extractors"]
 xcomponent = "xcomponent.adapters.babel:extract_xcomponent"
 
+[tool.uv]
+default-groups = []
+cache-keys = [{file = "src/rust/*.rs"}]
+
+[tool.pytest.ini_options]
+markers = ["wip: work in progress."]
+
 [tool.maturin]
 bindings = "pyo3"
 python-source = "src/python"

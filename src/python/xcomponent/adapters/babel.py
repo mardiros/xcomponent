@@ -9,7 +9,7 @@ from xcomponent.xcore import (
     XNode,
     XNSElement,
     extract_expr_i18n_messages,
-    parse_markup,
+    parse_document,
 )
 
 lineno = int
@@ -161,7 +161,7 @@ def extract_xcomponent(
     for tok, value, (lineno, _), _, _ in tokens:
         if tok == STRING:
             try:
-                markup = parse_markup(f"<>{value}</>")
+                markup = parse_document(f"<>{value}</>").root
             except ValueError:
                 # should log something here
                 continue

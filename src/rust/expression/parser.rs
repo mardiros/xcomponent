@@ -7,7 +7,7 @@ use pyo3::PyErr;
 use pyo3::exceptions::PySyntaxError;
 
 use crate::expression::tokens::{ExpressionToken, ForPattern, MatchArm, Pattern};
-use crate::markup::parser::parse_markup;
+use crate::markup::parser::parse_document;
 
 use super::tokens::{PostfixOp, UnaryOperator};
 
@@ -287,8 +287,8 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             debug!("Pushing component");
             let raw = pair.as_str();
             debug!("Pushing component {}", raw);
-            parse_markup(raw)
-                .map(|n| ExpressionToken::XNode(n))
+            parse_document(raw)
+                .map(|n| ExpressionToken::XNode(n.root))
                 .map_err(|e| format!("Syntax error: {}", e))
         }
         Rule::comment => {

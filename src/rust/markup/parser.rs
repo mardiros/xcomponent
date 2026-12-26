@@ -7,6 +7,7 @@ use pest::Parser;
 use pest::iterators::{Pair, Pairs};
 use pest_derive::Parser;
 
+use crate::markup::document::{XDocument, XImport, XImportItem};
 use crate::markup::tokens::{
     XComment, XDocType, XElement, XExpression, XFragment, XNSElement, XNode, XScriptElement, XText,
 };
@@ -164,25 +165,84 @@ fn parse_open_tag(pair: Pair<Rule>) -> OpenTag {
     }
 }
 
+fn parse_import(pair: Pair<Rule>) -> XImport {
+    let mut namespace = String::new();
+    let mut components = Vec::new();
+
+    for inner in pair.into_inner() {
+        match inner.as_rule() {
+            Rule::import_namespace => {
+                namespace = inner.as_str().to_string();
+            }
+            Rule::import_list => {
+                components = inner
+                    .into_inner()
+                    .filter(|p| p.as_rule() == Rule::import_item)
+                    .map(parse_import_item)
+                    .collect();
+            }
+            _ => {}
+        }
+    }
+
+    XImport {
+        namespace,
+        components,
+    }
+}
+
+fn parse_import_item(pair: Pair<Rule>) -> XImportItem {
+    let mut inner = pair.into_inner();
+
+    let name = inner
+        .next()
+        .expect("Expected import name")
+        .as_str()
+        .to_string();
+
+    let alias = inner.next().map(|p| p.as_str().to_string());
+
+    XImportItem { name, alias }
+}
+
 #[pyfunction]
-pub fn parse_markup(raw: &str) -> PyResult<XNode> {
+pub fn parse_document(raw: &str) -> PyResult<XDocument> {
     let raw = raw.trim();
-    info!("Parsing markup {}...", &raw[..min(raw.len(), 24)]);
+
+    info!("Parsing document {}...", &raw[..min(raw.len(), 24)]);
     debug!("{}", raw);
-    let mut pairs = XParser::parse(Rule::document, raw).map_err(|e| {
-        return pyo3::exceptions::PyValueError::new_err(format!("Invalid Markup: {}", e));
-    })?;
+
+    let mut pairs = XParser::parse(Rule::document, raw)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid Markup: {}", e)))?;
 
     let pair = pairs
         .next()
-        .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("Expected one node"))?;
+        .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("Expected a document"))?;
 
-    if let Some(token) = parse_node(pair) {
-        debug!("Token parsed {:?}", token);
-        Ok(token)
-    } else {
-        Err(pyo3::exceptions::PyValueError::new_err(
-            "Expected one node, use <></> to represent an empty node",
-        ))
+    let mut imports = Vec::new();
+    let mut root = None;
+
+    for pair in pair.into_inner() {
+        match pair.as_rule() {
+            Rule::import => {
+                imports.push(parse_import(pair));
+            }
+            Rule::fragment | Rule::self_closing_element | Rule::normal_element => {
+                root = parse_node(pair);
+            }
+            _ => unreachable!("Unexpected rule: {:?}", pair.as_rule()),
+        }
     }
+
+    let root = root.ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(
+            "Expected one node, use <></> to represent an empty node",
+        )
+    })?;
+
+    let document = XDocument { imports, root };
+
+    debug!("Document parsed {:?}", document);
+
+    Ok(document)
 }

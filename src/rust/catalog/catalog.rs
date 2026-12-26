@@ -8,7 +8,7 @@ use pyo3::{
 use crate::{
     context::RenderContext,
     markup::{
-        parser::parse_markup,
+        parser::parse_document,
         tokens::{ToHtml, XNode},
     },
 };
@@ -115,7 +115,7 @@ impl XCatalog {
         defaults: Py<PyDict>,
         namespaces: Py<PyDict>,
     ) -> PyResult<()> {
-        let node = parse_markup(template).map_err(|e| {
+        let node = parse_document(template).map(|t| t.root).map_err(|e| {
             pyo3::exceptions::PyValueError::new_err(format!(
                 "Cannot parse component <{}/>:\n    {}",
                 name, e
@@ -186,7 +186,7 @@ impl XCatalog {
         template: &str,
         kwds: Option<Bound<'py, PyDict>>,
     ) -> PyResult<String> {
-        let node = parse_markup(template)?;
+        let xdoc = parse_document(template)?;
         let params = if let Some(params) = kwds {
             params
         } else {
@@ -195,6 +195,6 @@ impl XCatalog {
         let mut context = RenderContext::new();
         context.push(py, params)?;
 
-        self.render_node(py, &node, &mut context)
+        self.render_node(py, &xdoc.root, &mut context)
     }
 }

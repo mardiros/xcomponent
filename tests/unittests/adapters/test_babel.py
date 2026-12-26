@@ -1,12 +1,12 @@
 import pytest
 from xcomponent import XNode
 from xcomponent.adapters.babel import ExtractionInfo, extract_from_markup
-from xcomponent.xcore import parse_markup
+from xcomponent.xcore import parse_document
 
 
 @pytest.fixture
 def markup(raw: str):
-    return parse_markup(f"<>{raw}</>")
+    return parse_document(f"<>{raw}</>").root
 
 
 empty_comment: list[str] = []

@@ -1,14 +1,15 @@
 """Registry of XComponents."""
 
 import inspect
-from collections.abc import Callable, Mapping
+from collections import defaultdict
+from collections.abc import Callable
 from functools import wraps
 from typing import Any, overload
 
 from xcomponent.xcore import (
     Markup,
     RenderContext,
-    XCatalog,
+    XNamespace,
     XNode,
 )
 
@@ -38,7 +39,8 @@ class Catalog:
     """
 
     def __init__(self) -> None:
-        self._catalog = XCatalog()
+        self._namespaces: dict[str, XNamespace] = defaultdict(XNamespace)
+        self._namespaces["builtins"] = XNamespace()
 
     def render(self, content: str, **params: Any) -> str:
         """
@@ -51,13 +53,16 @@ class Catalog:
             a "props drilling".
         :return: the rendered template.
         """
-        return self._catalog.render(content, **params)
+        ns = inspect.getmodule(inspect.stack()[1][0])
+        if not ns:
+            raise RuntimeError("Can't render from current stack.")
+        return self._namespaces[ns.__name__].render(content, self._namespaces, params)
 
     def register_component(
         self,
+        namespace: str,
         component_name: str,
         component: Component,
-        component_use: Mapping[str, XCatalog],
     ) -> None:
         """
         Register a template.
@@ -81,8 +86,11 @@ class Catalog:
                 parameters[name] = Any
 
         template = component(**kwargs)
-        self._catalog.add_component(
-            component_name, template, parameters, defaults, component_use
+        self._namespaces[namespace].add_component(
+            component_name,
+            template,
+            parameters,
+            defaults,
         )
 
     @overload
@@ -90,11 +98,13 @@ class Catalog:
 
     @overload
     def component(
-        self, name: str = "", use: "dict[str, Catalog] | None" = None
+        self,
+        name: str = "",
+        namespace: str | None = None,
     ) -> Callable[[Component], Component]: ...
 
     def component(
-        self, name: str | Component = "", use: "dict[str, Catalog] | None" = None
+        self, name: str | Component = "", namespace: str | None = None
     ) -> Callable[[Component], Component] | Component:
         """
         Decorator to register a template with its schema parameters.
@@ -107,17 +117,20 @@ class Catalog:
         component_name: str = (
             name.__name__ if isinstance(name, Callable) else name  # type: ignore
         )
-        component_use: dict[str, XCatalog] = {
-            name: val._catalog for name, val in (use or {}).items()
-        }
 
         def decorator(fn: Component):
 
             fn_name = fn.__name__  # type: ignore
 
+            nonlocal namespace
+            if namespace is None:
+                namespace = fn.__module__
+
+            ns = self._namespaces[namespace]
+
             @wraps(fn)
             def render(*args: Any, **kwargs: Any) -> str:
-                template = self._catalog.get(component_name or fn_name)
+                template = ns.get(component_name or fn_name)
                 context = RenderContext()
                 context.push(template.defaults)
                 if args:
@@ -128,12 +141,14 @@ class Catalog:
                             break
                 for key, typ in template.params.items():
                     if typ is XNode:
-                        kwargs[key] = Markup(self._catalog.render(kwargs[key]))
+                        kwargs[key] = Markup(
+                            ns.render_node(kwargs[key], RenderContext())
+                        )
 
                 context.push(kwargs)
-                return self._catalog.render_doc(template.xdoc, context)
+                return ns.render_doc(template.xdoc, context)
 
-            self.register_component(component_name or fn_name, fn, component_use)
+            self.register_component(namespace, component_name or fn_name, fn)
             return render
 
         if callable(name):

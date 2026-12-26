@@ -1,14 +1,14 @@
-## 0.15.2  -  2026-12-25
+## 0.15.2 - 2026-12-25
 
-* Disable build on apple x64 
+- Disable build on apple x64
 
-## 0.15.1  -  2026-12-25
+## 0.15.1 - 2026-12-25
 
-* Implement `__eq__` for the Markup type. 
+- Implement `__eq__` for the Markup type.
 
-## 0.15.0  -  2026-12-19
+## 0.15.0 - 2026-12-19
 
-* Improve `for` statement syntax. variable can be destructured as tuple using `[` and `]`.
+- Improve `for` statement syntax. variable can be destructured as tuple using `[` and `]`.
   Now, we can destructure dict using `{ for ([k, v] in dct.items()) <></>}`.
   dict support call access `keys`, `values` and `items`. It may breaks previous usage
   of `dct.keys`, `dct.values` and `dct.items` that are direct access to structure.
@@ -16,74 +16,74 @@
   `dct["values"]` and `dct["items"]` still works.
   See documentation for more information.
 
-## 0.14.0  -  2026-12-11
+## 0.14.0 - 2026-12-11
 
-* Breaking change: Update `if` and `for` loop syntax.
+- Breaking change: Update `if` and `for` loop syntax.
   now parenthesis are required to construct those blocks and we keep one way
   of construction.
 
-## 0.13.3  -  2026-12-06
+## 0.13.3 - 2026-12-06
 
-* Add new method on Markup type for concatenation and bytes encoding for http responses.
+- Add new method on Markup type for concatenation and bytes encoding for http responses.
 
-## 0.13.2  -  2026-12-06
+## 0.13.2 - 2026-12-06
 
-* Fix rendering issue on postfix operation.
-* Remove markupsafe and keep our own markup type since we don't need operation here.
+- Fix rendering issue on postfix operation.
+- Remove markupsafe and keep our own markup type since we don't need operation here.
 
-## 0.13.1  -  2026-12-05
+## 0.13.1 - 2026-12-05
 
-* Use markupsafe for Markup type. 
+- Use markupsafe for Markup type.
 
-## 0.13.0  -  2026-12-05
+## 0.13.0 - 2026-12-05
 
-* Introduce Markup type to prevent XSS injection. 
+- Introduce Markup type to prevent XSS injection.
 
-## 0.12.3  -  2026-12-05
+## 0.12.3 - 2026-12-05
 
-* Hotfix rendering of python simple types subtypes such as ByteSize from pydantic. 
+- Hotfix rendering of python simple types subtypes such as ByteSize from pydantic.
 
-## 0.12.2  -  2026-12-05
+## 0.12.2 - 2026-12-05
 
-* Introduce a `match` keyword for pattern matching inside templates.
-* Introduce new syntax using semicolon for `if` and `for` loop.
+- Introduce a `match` keyword for pattern matching inside templates.
+- Introduce new syntax using semicolon for `if` and `for` loop.
 
-## 0.12.1  -  2026-12-02
+## 0.12.1 - 2026-12-02
 
-* Implement "in" and "not in" binary expressions. 
+- Implement "in" and "not in" binary expressions.
 
-## 0.12.0  -  2026-11-11
+## 0.12.0 - 2026-11-11
 
-* Upgrade pyo3
-* Drop python 3.10 support, add python 3.15 support. 
+- Upgrade pyo3
+- Drop python 3.10 support, add python 3.15 support.
 
-## 0.11.0  -  2025-12-28
+## 0.11.0 - 2025-12-28
 
-* Upgrade pyo3
-* Drop python 3.9 support, add python 3.14 support. 
+- Upgrade pyo3
+- Drop python 3.9 support, add python 3.14 support.
 
-## 0.10.4  -  2025-12-22
+## 0.10.4 - 2025-12-22
 
-* Fix lazy evuation of binary operator (and and or).
+- Fix lazy evuation of binary operator (and and or).
   before this version, right arm branch was also evaluated leading to bugs,
   and requires to add nested if statement to avoid them.
 
-## 0.10.3  -  2025-12-21
+## 0.10.3 - 2025-12-21
 
-* Do not alter default templates parameter values. 
+- Do not alter default templates parameter values.
 
-## 0.10.2  -  2025-12-21
+## 0.10.2 - 2025-12-21
 
-* Fix i18n extraction for namescape components. 
+- Fix i18n extraction for namescape components.
 
-## 0.10.1  -  2025-12-20
+## 0.10.1 - 2025-12-20
 
-* Fix namespace components for expressions.
+- Fix namespace components for expressions.
   Refactor to track all namespaces in a dedicated stack.
 
-## 0.10.0  -  2025-12-20
+## 0.10.0 - 2025-12-20
 
-* Introducing namespace components.
+- Introducing namespace components.
   Now the catalog can include components from another catalog
   in order to render itself from a cross catalog reference.
   the "use" parameter while registering a component is used to
@@ -93,177 +93,178 @@
   the components. to render a component Section from an ui catalog,
   the `<ui:Section />` component is available using `use={"ui": ui_ctaalog}`.
 
-## 0.9.0  -  2025-11-16
+## 0.9.0 - 2025-11-16
 
-* Improve UUID support.
-  * Implement equality comparison
-  * Render uuid with hyphen
-  * Downcast uuid to python while running into_py
+- Improve UUID support.
+  - Implement equality comparison
+  - Render uuid with hyphen
+  - Downcast uuid to python while running into_py
 
-## 0.8.4  -  2025-10-19
+## 0.8.4 - 2025-10-19
 
-* Improve more messages extraction from nested fragment. 
+- Improve more messages extraction from nested fragment.
 
-## 0.8.3  -  2025-10-18
+## 0.8.3 - 2025-10-18
 
-* Improve more messages extraction from nested expressions. 
+- Improve more messages extraction from nested expressions.
 
-## 0.8.2  -  2025-10-18
+## 0.8.2 - 2025-10-18
 
-* Be tolerant in case of markup or expression error while extracting locales. 
+- Be tolerant in case of markup or expression error while extracting locales.
 
-## 0.8.1  -  2025-10-18
+## 0.8.1 - 2025-10-18
 
-* Fix babel entrypoint to find xcomponent messages extraction method.
+- Fix babel entrypoint to find xcomponent messages extraction method.
 
-## 0.8.0  -  2025-10-18
+## 0.8.0 - 2025-10-18
 
-* Implement extractor for babel in order to get easy i18n support. 
+- Implement extractor for babel in order to get easy i18n support.
 
-## 0.7.0  -  2025-10-10
+## 0.7.0 - 2025-10-10
 
-* Release triple quote string with auto dedent.
+- Release triple quote string with auto dedent.
 
-## 0.6.10  -  2025-10-05
+## 0.6.10 - 2025-10-05
 
-* Fix truthy comparison for any python objects. 
+- Fix truthy comparison for any python objects.
 
-## 0.6.9  -  2025-10-04
+## 0.6.9 - 2025-10-04
 
-* Drop wheel for i686 for windows 11 for python 3.9,3.10 and 3.11 since
+- Drop wheel for i686 for windows 11 for python 3.9,3.10 and 3.11 since
   it does not build anymore.
-* Update python setup to v6.
+- Update python setup to v6.
 
-## 0.6.8  -  2025-10-04
+## 0.6.8 - 2025-10-04
 
-* Authorize trailing comma on function call
-* Improve error display on markup error. (Display the component name)
+- Authorize trailing comma on function call
+- Improve error display on markup error. (Display the component name)
 
-## 0.6.7  -  2025-09-20
+## 0.6.7 - 2025-09-20
 
-* Fix behavior for None == None and None != None. 
+- Fix behavior for None == None and None != None.
 
-## 0.6.6  -  2025-09-12
+## 0.6.6 - 2025-09-12
 
-* Add support of None for == operator.
-* Improve error message for binary operators.
+- Add support of None for == operator.
+- Improve error message for binary operators.
 
-## 0.6.5  -  2025-09-09
+## 0.6.5 - 2025-09-09
 
-* Fix string quote that are wrongly evaluated and eaten by the parser. 
+- Fix string quote that are wrongly evaluated and eaten by the parser.
 
-## 0.6.4  -  2025-09-01
+## 0.6.4 - 2025-09-01
 
-* Fix expression that starts with a string 
+- Fix expression that starts with a string
 
-## 0.6.3  -  2025-08-30
+## 0.6.3 - 2025-08-30
 
-* Implement not operator for str and int 
+- Implement not operator for str and int
 
-## 0.6.2  -  2025-08-15
+## 0.6.2 - 2025-08-15
 
-* Fix nested var in if stmt 
+- Fix nested var in if stmt
 
-## 0.6.1  -  2025-06-13
+## 0.6.1 - 2025-06-13
 
-* Authorize full markup inside statement instead of self closed element only.
-* Upgrade sphinx version. 
+- Authorize full markup inside statement instead of self closed element only.
+- Upgrade sphinx version.
 
-## 0.6.0  -  2025-06-06
+## 0.6.0 - 2025-06-06
 
-* Add a let keyword in order to set variable in expression.
-* Add support of string methods on expression. 
+- Add a let keyword in order to set variable in expression.
+- Add support of string methods on expression.
 
-## 0.5.2  -  2025-06-03
+## 0.5.2 - 2025-06-03
 
-* Hotfix component havin attributes'name containing python reserved keyword. 
+- Hotfix component havin attributes'name containing python reserved keyword.
 
-## 0.5.1  -  2025-06-02
+## 0.5.1 - 2025-06-02
 
-* Preserve empty string in markup such as stript tag to render.
-* Fix rendering of json in attributes such as hx-vals.
-* Check mypy in the CI.
+- Preserve empty string in markup such as stript tag to render.
+- Fix rendering of json in attributes such as hx-vals.
+- Check mypy in the CI.
 
-## 0.5.0  -  2025-05-31
+## 0.5.0 - 2025-05-31
 
-* Improve html attributes supports.
-  * hyphen can be used in markup language and is bound
+- Improve html attributes supports.
+  - hyphen can be used in markup language and is bound
     to underscore variable in python.
-  * attribute for is bound to for_.
-  * attribute class is bount to class_.
+  - attribute for is bound to for_.
+  - attribute class is bount to class_.
 
-## 0.4.1  -  2025-05-30
+## 0.4.1 - 2025-05-30
 
-* Fix nested dict key 
+- Fix nested dict key
 
-## 0.4.0  -  2025-05-30
+## 0.4.0 - 2025-05-30
 
-* Add support of None type.
-* Fix default values that must never mutate.
-* Fix default values while rendering using function call.
+- Add support of None type.
+- Fix default values that must never mutate.
+- Fix default values while rendering using function call.
 
-## 0.3.2  -  2025-05-29
+## 0.3.2 - 2025-05-29
 
-* Authorize hiphen in attribute names 
+- Authorize hiphen in attribute names
 
-## 0.3.1  -  2025-05-27
+## 0.3.1 - 2025-05-27
 
-* Fix PyPI classifiers 
+- Fix PyPI classifiers
 
-## 0.3.0  -  2025-05-27
+## 0.3.0 - 2025-05-27
 
-* Implement `not` operator.
-* Fix binary operation precedence.
-* Switch documentation from mkdocs to sphinx.
+- Implement `not` operator.
+- Fix binary operation precedence.
+- Switch documentation from mkdocs to sphinx.
 
-## 0.2.1  -  2025-05-24
+## 0.2.1 - 2025-05-24
 
-* Deploy a documentation 
+- Deploy a documentation
 
-## 0.2.0  -  2025-05-22
+## 0.2.0 - 2025-05-22
 
-* Breaking changes: Now the catalog.render takes a kwargs for parameters, 
+- Breaking changes: Now the catalog.render takes a kwargs for parameters,
   and, its not global parameters, to have global parameters, do a globals
   named keyword arguments.
-* Breaking changes: Now, to access to global variable in a component,
+- Breaking changes: Now, to access to global variable in a component,
   the function must declared a parameter named 'globals', that will
   received the globals context from the catalog.render keyword arguments.
-* Now any components can be rendered by calling the function, since the
+- Now any components can be rendered by calling the function, since the
   signature of the functions must contains global for global variables.
 
-## 0.1.10  -  2025-05-22
+## 0.1.10 - 2025-05-22
 
-* Implement comments in expression using /* this is a comment */ 
-* Bug fix on PyAny evaluation while props drilling
+- Implement comments in expression using /* this is a comment */
+- Bug fix on PyAny evaluation while props drilling
 
-## 0.1.9  -  2025-05-21
+## 0.1.9 - 2025-05-21
 
-* Remove debug logging 
+- Remove debug logging
 
-## 0.1.8  -  2025-05-21
-* Fix postfix usage on right paremeter of binary expressions
-* Authorize expression inside function 
+## 0.1.8 - 2025-05-21
 
-## 0.1.7  -  2025-05-20
+- Fix postfix usage on right paremeter of binary expressions
+- Authorize expression inside function
 
-* Fix PyAny object serialization passed from parent to child element. 
+## 0.1.7 - 2025-05-20
 
-## 0.1.6  -  2025-05-19
+- Fix PyAny object serialization passed from parent to child element.
 
-* Fix default values
-* Add support of @catalog.component without parameter.
+## 0.1.6 - 2025-05-19
 
-## 0.1.5  -  2025-05-18
+- Fix default values
+- Add support of @catalog.component without parameter.
 
-* Add support of dict, list, objects, indexes, attributes, method calls.
-* Add support of globals.
-* Add support of boolean attributes
+## 0.1.5 - 2025-05-18
 
-## 0.1.4  -  2025-05-16
+- Add support of dict, list, objects, indexes, attributes, method calls.
+- Add support of globals.
+- Add support of boolean attributes
 
-* Publish to pypi using uv 
-* Fix description and classifiers 
+## 0.1.4 - 2025-05-16
 
-## 0.1.2  -  2025-05-16
+- Publish to pypi using uv
+- Fix description and classifiers
 
-* Initial release
+## 0.1.2 - 2025-05-16
+
+- Initial release

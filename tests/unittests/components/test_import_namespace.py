@@ -11,25 +11,26 @@ class App:
 
 
 @pytest.fixture
-def base_catalog():
-    base = Catalog()
+def catalog():
+    return Catalog()
 
-    @base.component
+
+@pytest.fixture(autouse=True)
+def base_catalog(catalog: Catalog):
+
+    @catalog.component(namespace="base")
     def Header(title: str) -> str:
         return "<h1 class='xl'>{title}</h1>"
 
-    @base.component
+    @catalog.component(namespace="base")
     def Content(children: XNode) -> str:
         return "<div>{children}</div>"
 
-    return base
 
+@pytest.fixture(autouse=True)
+def layout_catalog(catalog: Catalog):
 
-@pytest.fixture
-def layout_catalog(base_catalog: Catalog):
-    layout = Catalog()
-
-    @layout.component
+    @catalog.component(namespace="layout")
     def Header(title: str) -> str:
         return """
             <head>
@@ -37,108 +38,124 @@ def layout_catalog(base_catalog: Catalog):
             </head>
             """
 
-    @layout.component(use={"base": base_catalog})
+    @catalog.component(namespace="layout")
     def Html(children: XNode, title: str) -> str:
         return """
+            from base import Header as BaseHeader, Content;
             <html>
                 <Header title={title}/>
                 <body>
-                    <base:Header title={title} />
-                    <base:Content>{children}</base:Content>
+                    <BaseHeader title={title} />
+                    <Content>{children}</Content>
                 </body>
             </html>
             """
 
-    @layout.component(use={"base": base_catalog})
+    @catalog.component(namespace="layout")
     def Layout(children: XNode, title: str, side_bar: XNode) -> str:
         return """
+            from layout import Html;
+
             <Html title={title}>
                 <aside>{side_bar}</aside>
                 <div>{children}</div>
             </Html>
         """
 
-    return layout
 
+@pytest.fixture(autouse=True)
+def app_catalog(catalog: Catalog):
 
-@pytest.fixture
-def app_catalog() -> Catalog:
-    catalog = Catalog()
-
-    @catalog.component
+    @catalog.component(namespace="app")
     def Sidebar() -> str:
         return """<menu><li><a href="#">Parameters</a></li></menu>"""
 
     return catalog
 
 
-@pytest.fixture
-def page_catalog(
-    base_catalog: Catalog, layout_catalog: Catalog, app_catalog: Catalog
-) -> Catalog:
-    page = Catalog()
+@pytest.fixture(autouse=True)
+def page_catalog(catalog: Catalog):
 
-    @page.component(use={"base": base_catalog})
+    @catalog.component()
     def Page1(children: XNode, title: str) -> str:
-        return "<html><base:Header title={title} /></html>"
-
-    @page.component(use={"base": base_catalog})
-    def Page2(children: XNode, title: str) -> str:
-        return (
-            "<html><base:Header title={title} />"
-            "<base:Content>{children}</base:Content></html>"
-        )
-
-    @page.component(use={"layout": layout_catalog})
-    def Page3(children: XNode, title: str) -> str:
-        return "<layout:Html title={title}>{children}</layout:Html>"
-
-    @page.component(use={"layout": layout_catalog, "app": app_catalog})
-    def Page4(children: XNode, title: str) -> str:
         return """
-            <layout:Layout
-                title={title}
-                side_bar={<app:Sidebar/>}
-                >
-                {children}
-            </layout:Layout>
+        from base import Header;
+
+        <html><Header title={title} /></html>
         """
 
-    @page.component(use={"layout": layout_catalog, "app": app_catalog})
+    @catalog.component()
+    def Page2(children: XNode, title: str) -> str:
+        return """
+            from base import Header, Content;
+
+            <html>
+                <Header title={title} />
+                <Content>{children}</Content>
+            </html>
+        """
+
+    @catalog.component()
+    def Page3(children: XNode, title: str) -> str:
+        return """
+            from layout import Html;
+
+            <Html title={title}>{children}</Html>
+        """
+
+    @catalog.component()
+    def Page4(children: XNode, title: str) -> str:
+        return """
+            from layout import Layout;
+            from app import Sidebar;
+
+            <Layout
+                title={title}
+                side_bar={<Sidebar/>}
+                >
+                {children}
+            </Layout>
+        """
+
+    @catalog.component()
     def Page5(children: XNode, title: str, apps: list[App]) -> str:
         return """
-            <layout:Layout
+            from layout import Layout;
+            from app import Sidebar;
+
+            <Layout
                 title={title}
-                side_bar={<app:Sidebar/>}
+                side_bar={<Sidebar/>}
                 >
                 {
                     for (app in globals.apps) {
                         <p>{app.name}</p>
                     }
                 }
-            </layout:Layout>
+            </Layout>
         """
 
-    @page.component
+    @catalog.component()
     def P(children: XNode) -> str:
         return "<p>{children}</p>"
 
-    @page.component(use={"layout": layout_catalog, "app": app_catalog})
+    @catalog.component()
     def Page6(children: XNode, title: str, apps: list[App]) -> str:
         return """
-            <layout:Layout
-                title={title}
-                side_bar={<app:Sidebar/>}
-                >
-                {
-                    for (app in globals.apps) {
-                        <P>{app.name}</P>
-                    }
-                }
-            </layout:Layout>
-        """
+        from layout import Layout;
+        from app import Sidebar;
 
-    return page
+        <Layout
+            title={title}
+            side_bar={<Sidebar/>}
+            >
+            {
+                for (app in globals.apps) {
+                    <P>{app.name}</P>
+                }
+            }
+        </Layout>
+        """
 
 
 @pytest.mark.parametrize(
@@ -150,18 +167,18 @@ def page_catalog(
             id="attrs",
         ),
         pytest.param(
-            "<Page2 title='yolo'>You only</Page2>",
+            "from app import Page2; <Page2 title='yolo'>You only</Page2>",
             '<html><h1 class="xl">yolo</h1><div>You only</div></html>',
             id="children",
         ),
         pytest.param(
-            "<Page3 title='yolo'>You only</Page3>",
+            "from app import Page3; <Page3 title='yolo'>You only</Page3>",
             "<html><head><title>yolo</title></head>"
             '<body><h1 class="xl">yolo</h1><div>You only</div></body></html>',
             id="nested",
         ),
         pytest.param(
-            "<Page4 title='yolo'>You only</Page4>",
+            "from app import Page4; <Page4 title='yolo'>You only</Page4>",
             "<html><head><title>yolo</title></head>"
             '<body><h1 class="xl">yolo</h1><div><aside><menu>'
             '<li><a href="#">Parameters</a></li></menu></aside>'
@@ -170,8 +187,8 @@ def page_catalog(
         ),
     ],
 )
-def test_namespace(page_catalog: Catalog, doc: str, expected: str):
-    page = page_catalog.render(doc)
+def test_namespace(catalog: Catalog, doc: str, expected: str):
+    page = catalog.render(doc)
     assert page == expected
 
 
@@ -179,7 +196,7 @@ def test_namespace(page_catalog: Catalog, doc: str, expected: str):
     "doc,params,expected",
     [
         pytest.param(
-            "<Page5 title='yolo'/>",
+            "from app import Page5; <Page5 title='yolo'/>",
             {"globals": {"apps": [App(name="foo"), App(name="bar")]}},
             '<html><head><title>yolo</title></head><body><h1 class="xl">yolo</h1>'
             '<div><aside><menu><li><a href="#">Parameters</a></li></menu></aside>'
@@ -187,7 +204,7 @@ def test_namespace(page_catalog: Catalog, doc: str, expected: str):
             id="override-local-name",
         ),
         pytest.param(
-            "<Page6 title='yolo'/>",
+            "from app import Page6; <Page6 title='yolo'/>",
             {"globals": {"apps": [App(name="foo"), App(name="bar")]}},
             '<html><head><title>yolo</title></head><body><h1 class="xl">yolo</h1>'
             '<div><aside><menu><li><a href="#">Parameters</a></li></menu></aside>'
@@ -196,6 +213,6 @@ def test_namespace(page_catalog: Catalog, doc: str, expected: str):
         ),
     ],
 )
-def test_namespace_params(page_catalog: Catalog, doc: str, params: Any, expected: str):
-    page = page_catalog.render(doc, **params)
+def test_namespace_params(catalog: Catalog, doc: str, params: Any, expected: str):
+    page = catalog.render(doc, **params)
     assert page == expected

@@ -389,11 +389,25 @@ The parenthesis, such as **( _condition_ )** can be used to override the priorit
 Example:
 
 ```jsx
-{/* if statement without else */}
-{ if ("admin" in user.roles) { <AdminPanel /> } }
+{
+  /* if statement without else */
+}
+{
+  if ("admin" in user.roles) {
+    <AdminPanel />;
+  }
+}
 
-{/* if statement with else */}
-{ if ("admin" in user.roles) { <AdminPanel /> } else { <Forbidden />} }
+{
+  /* if statement with else */
+}
+{
+  if ("admin" in user.roles) {
+    <AdminPanel />;
+  } else {
+    <Forbidden />;
+  }
+}
 ```
 
 It the body of the if or the else statement is juste markup, the
@@ -408,7 +422,7 @@ fragment can be used.
   if ("admin" in user.roles)<>
     <AdminPanel />
   </> else <>
-    <Forbidden /> 
+    <Forbidden />
   </>
 }
 ```
@@ -418,29 +432,58 @@ fragment can be used.
 Example:
 
 ```jsx
-{/* for statement applied to list */}
-{for (x in my_list) { <Item item={x}/> }}
+{
+  /* for statement applied to list */
+}
+{
+  for (x in my_list) {
+    <Item item={x} />;
+  }
+}
 
-{/* for statement applied to Python dict */}
-{for (k in my_dict) { <Item key={k} value={my_dict[k]}/>}}
+{
+  /* for statement applied to Python dict */
+}
+{
+  for (k in my_dict) {
+    <Item key={k} value={my_dict[k]} />;
+  }
+}
 
-
-{/* alternative syntax to for statement for markup body only. */}
-{for (x in my_list) <><Item item={x}/></>}
+{
+  /* alternative syntax to for statement for markup body only. */
+}
+{
+  for (x in my_list)
+    <>
+      <Item item={x} />
+    </>;
+}
 ```
 
 #### Destructuring
 
 ```jsx
-{/* alternative syntax to for statement for markup body only. */}
-{for ([k, v] in my_dict.items()) <><Item key={k} item={v}/></>}
-
-{/* netsted destructuring, note that enumerate function is has to be registered. */}
 {
-    for ([i, [k, v]] in enumerate(dct.items())) {
-        if (i > 0) <>,</>;
-        <>{k}: {v}</>
-    }
+  /* alternative syntax to for statement for markup body only. */
+}
+{
+  for ([k, v] in my_dict.items())
+    <>
+      <Item key={k} item={v} />
+    </>;
+}
+
+{
+  /* netsted destructuring, note that enumerate function is has to be registered. */
+}
+{
+  for ([i, [k, v]] in enumerate(dct.items())) {
+    if (i > 0) <>,</>;
+    <>
+      {k}: {v}
+    </>;
+  }
 }
 ```
 
@@ -486,7 +529,6 @@ Example:
 {/* display the value */}
 {y}
 ```
-
 
 ### I18n support
 

@@ -42,23 +42,16 @@ pub struct XTemplate {
     xdoc: Py<XDocument>,
     params: Py<PyDict>,
     defaults: Py<PyDict>,
-    namespaces: Py<PyDict>,
 }
 
 #[pymethods]
 impl XTemplate {
     #[new]
-    pub fn new(
-        xdoc: Py<XDocument>,
-        params: Py<PyDict>,
-        defaults: Py<PyDict>,
-        namespaces: Py<PyDict>,
-    ) -> Self {
+    pub fn new(xdoc: Py<XDocument>, params: Py<PyDict>, defaults: Py<PyDict>) -> Self {
         XTemplate {
             xdoc,
             params,
             defaults,
-            namespaces,
         }
     }
 
@@ -86,11 +79,6 @@ impl XTemplate {
         self.defaults.bind(py)
     }
 
-    #[getter]
-    pub fn namespaces<'py>(&self, py: Python<'py>) -> &Bound<'py, PyAny> {
-        self.namespaces.bind(py)
-    }
-
     pub fn __str__<'py>(&self, py: Python<'py>) -> Result<String, PyErr> {
         let r = self.xdoc.getattr(py, "__repr__")?.call0(py)?;
         let res: String = r.extract(py)?;
@@ -101,16 +89,23 @@ impl XTemplate {
 }
 
 #[pyclass(skip_from_py_object)]
-pub struct XCatalog {
+#[derive(Debug)]
+pub struct XNamespace {
     components: HashMap<String, Py<XTemplate>>,
     functions: HashMap<String, Py<PyCallable>>,
 }
 
+impl XNamespace {
+    pub fn copy_component(&mut self, name: String, component: Py<XTemplate>) {
+        self.components.insert(name, component);
+    }
+}
+
 #[pymethods]
-impl XCatalog {
+impl XNamespace {
     #[new]
     pub fn new() -> Self {
-        XCatalog {
+        XNamespace {
             components: HashMap::new(),
             functions: HashMap::new(),
         }
@@ -123,7 +118,6 @@ impl XCatalog {
         template: &str,
         params: Py<PyDict>,
         defaults: Py<PyDict>,
-        namespaces: Py<PyDict>,
     ) -> PyResult<()> {
         let xdoc = parse_document(template).map_err(|e| {
             pyo3::exceptions::PyValueError::new_err(format!(
@@ -132,7 +126,7 @@ impl XCatalog {
             ))
         })?;
         let py_xdoc = Py::new(py, xdoc)?;
-        let template = XTemplate::new(py_xdoc, params, defaults, namespaces);
+        let template = XTemplate::new(py_xdoc, params, defaults);
         info!("Registering node {}", name);
         debug!("{:?}", template);
         let py_template = Py::new(py, template)?;
@@ -195,25 +189,26 @@ impl XCatalog {
         xdoc: &XDocument,
         context: &'py mut RenderContext,
     ) -> PyResult<String> {
-        context.load_imports(&xdoc)?;
-        xdoc.root.to_html(py, &self, context)
+        let local_namespace = context.load_imports(py, &xdoc)?;
+        xdoc.root.to_html(py, &local_namespace, context)
     }
 
-    #[pyo3(signature = (template, **kwds))]
+    #[pyo3(signature = (template, namespaces, params))]
     pub fn render<'py>(
         &self,
         py: Python<'py>,
         template: &str,
-        kwds: Option<Bound<'py, PyDict>>,
+        namespaces: Bound<'py, PyDict>,
+        params: Option<Bound<'py, PyDict>>,
     ) -> PyResult<String> {
         let xdoc = parse_document(template)?;
-        let params = if let Some(params) = kwds {
-            params
-        } else {
-            PyDict::new(py)
-        };
-        let mut context = RenderContext::new();
-        context.push(py, params)?;
+        // let params = if let Some(params) = kwds {
+        //     params
+        // } else {
+        //     PyDict::new(py)
+        // };
+        let mut context = RenderContext::new(namespaces)?;
+        context.push(py, params.unwrap_or(PyDict::new(py)))?;
 
         self.render_doc(py, &xdoc, &mut context)
     }

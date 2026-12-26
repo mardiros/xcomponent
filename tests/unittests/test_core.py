@@ -1,4 +1,4 @@
-from xcomponent.xcore import XCatalog, XElement, XExpression, XNode, XText
+from xcomponent.xcore import XElement, XExpression, XNamespace, XNode, XText
 
 
 def H1(text: str) -> str:
@@ -10,7 +10,7 @@ def Modulo(x: int, y: int) -> str:
 
 
 def test_component():
-    catalog = XCatalog()
+    catalog = XNamespace()
     catalog.add_component("H1", H1(""), {"text": str}, {}, {})
     template = catalog.get("H1")
     assert template.xdoc.root.unwrap() == XElement(
@@ -26,7 +26,7 @@ def test_component():
 
 
 def test_function():
-    catalog = XCatalog()
+    catalog = XNamespace()
 
     def modulo(x: int, y: int) -> int:
         return x % y

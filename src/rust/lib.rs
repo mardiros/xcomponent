@@ -13,7 +13,7 @@ mod context;
 mod expression;
 mod markup;
 
-use crate::catalog::XCatalog;
+use crate::catalog::XNamespace;
 use crate::context::RenderContext;
 use crate::expression::i18n::extract_expr_i18n_messages;
 use crate::markup::markup::PyMarkup;
@@ -36,7 +36,7 @@ fn xcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<XComment>()?;
     m.add_class::<XText>()?;
     m.add_class::<XExpression>()?;
-    m.add_class::<XCatalog>()?;
+    m.add_class::<XNamespace>()?;
     m.add_class::<RenderContext>()?;
     m.add_class::<PyMarkup>()?;
 

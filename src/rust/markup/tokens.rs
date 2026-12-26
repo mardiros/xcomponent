@@ -1,18 +1,23 @@
 use std::collections::HashMap;
 
-use pyo3::{IntoPyObjectExt, exceptions::PyValueError, prelude::*, types::PyDict};
+use pyo3::{
+    IntoPyObjectExt,
+    exceptions::{PyTypeError, PyValueError},
+    prelude::*,
+    types::PyDict,
+};
 
 use crate::{
-    catalog::XCatalog,
+    catalog::XNamespace,
     context::{Literal, LiteralKey, RenderContext},
     expression::ast::eval::eval_expression,
-    markup::markup::PyMarkup,
+    markup::{document::XDocument, markup::PyMarkup},
 };
 
 #[inline]
 fn render_attr<'py>(
     py: Python<'py>,
-    catalog: &XCatalog,
+    catalog: &XNamespace,
     node: &XNode,
     name: &str,
     context: &mut RenderContext,
@@ -30,7 +35,7 @@ pub trait ToHtml {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String>;
 }
@@ -76,7 +81,7 @@ impl ToHtml for XFragment {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         let mut result = String::new();
@@ -126,7 +131,7 @@ impl ToHtml for XScriptElement {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         let mut result = String::new();
@@ -199,7 +204,7 @@ impl ToHtml for XElement {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         let mut result = String::new();
@@ -207,14 +212,11 @@ impl ToHtml for XElement {
         match catalog.get(py, self.name()) {
             Some(py_template) => {
                 debug!("Rendering template {}", py_template);
-                let namespaces = py_template
-                    .getattr("namespaces")?
-                    .cast::<PyDict>()?
-                    .copy()?;
-                context.push_ns(py, namespaces.clone())?;
 
+                let xdoc = py_template.getattr("xdoc")?.extract::<XDocument>()?;
                 let node = py_template.getattr("root")?.extract::<XNode>()?;
                 let node_attrs = py_template.getattr("defaults")?.cast::<PyDict>()?.copy()?;
+                let local_catalog = context.load_imports(py, &xdoc)?;
 
                 for (name, attrnode) in self.attrs() {
                     let name = match name.as_str() {
@@ -224,12 +226,16 @@ impl ToHtml for XElement {
                     };
                     if let XNode::Expression(ref expression) = attrnode {
                         let node_attr_v =
-                            eval_expression(py, expression.expression(), &catalog, context)?;
+                            eval_expression(py, expression.expression(), &local_catalog, context)?;
 
                         match node_attr_v {
                             Literal::Markup(s) => {
                                 node_attrs.set_item(name, PyMarkup::new(Some(s)))?
                             }
+                            Literal::XNode(e) => node_attrs.set_item(
+                                name,
+                                PyMarkup::new(Some(catalog.render_node(py, &e, context)?)),
+                            )?,
                             _ => node_attrs.set_item(name, node_attr_v.into_py(py))?,
                         }
                     } else {
@@ -242,19 +248,18 @@ impl ToHtml for XElement {
                 if self.children().len() > 0 {
                     let mut childchildren = String::new();
                     for child in self.children() {
-                        childchildren.push_str(child.to_html(py, catalog, context)?.as_str())
+                        childchildren.push_str(child.to_html(py, &catalog, context)?.as_str())
                     }
                     node_attrs.set_item("children", PyMarkup::new(Some(childchildren)))?;
                 }
 
-                let mut shadow_context = context.shadow();
+                let mut shadow_context = context.shadow(py);
                 shadow_context.push(py, node_attrs)?;
                 result.push_str(
-                    catalog
+                    local_catalog
                         .render_node(py, &node, &mut shadow_context)?
                         .as_str(),
                 );
-                context.pop_ns();
             }
             None => {
                 debug!("Rendering final element <{}/>", self.name);
@@ -346,7 +351,7 @@ impl XNSElement {
         let rnscatalog = context.get(&LiteralKey::Str(self.namespace.clone()));
         if rnscatalog.is_none() {
             return Err(PyValueError::new_err(format!(
-                "Reference to unknown catalog {}",
+                "Reference to unknown namespace {}",
                 self.namespace
             )));
         }
@@ -357,7 +362,7 @@ impl ToHtml for XNSElement {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         let mut result = String::new();
@@ -406,7 +411,7 @@ impl ToHtml for XNSElement {
                     node_attrs.set_item("children", PyMarkup::new(Some(childchildren)))?;
                 }
 
-                let mut shadow_context = context.shadow();
+                let mut shadow_context = context.shadow(py);
                 shadow_context.push(py, node_attrs.clone())?;
 
                 let pycontext = shadow_context.into_py_any(py)?;
@@ -456,7 +461,7 @@ impl ToHtml for XDocType {
     fn to_html<'py>(
         &self,
         _: Python<'py>,
-        _: &XCatalog,
+        _: &XNamespace,
         _: &mut RenderContext,
     ) -> PyResult<String> {
         Ok(format!("{}", self.doctype()))
@@ -491,7 +496,7 @@ impl ToHtml for XComment {
     fn to_html<'py>(
         &self,
         _: Python<'py>,
-        _: &XCatalog,
+        _: &XNamespace,
         _: &mut RenderContext,
     ) -> PyResult<String> {
         Ok(format!(
@@ -529,7 +534,7 @@ impl ToHtml for XText {
     fn to_html<'py>(
         &self,
         _: Python<'py>,
-        _: &XCatalog,
+        _: &XNamespace,
         _: &mut RenderContext,
     ) -> PyResult<String> {
         return Ok(html_escape::encode_text(self.text()).to_string());
@@ -562,7 +567,7 @@ impl XExpression {
     fn to_literal<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<Literal> {
         eval_expression(py, self.expression(), catalog, context)
@@ -573,7 +578,7 @@ impl ToHtml for XExpression {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         info!("Evaluating xexpression {}", self.expression());
@@ -756,7 +761,7 @@ impl ToHtml for XNode {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         debug!("Rendering {:?} with {:?}", self, context);

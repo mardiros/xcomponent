@@ -91,7 +91,7 @@
   the use parameter is a dict where the key is the namespace name
   to use in the template, and, the value is the catalog containing
   the components. to render a component Section from an ui catalog,
-  the `<ui.Section />` component is available using `use={"ui": ui_ctaalog}`.
+  the `<ui:Section />` component is available using `use={"ui": ui_ctaalog}`.
 
 ## 0.9.0  -  2025-11-16
 
@@ -266,5 +266,4 @@
 
 ## 0.1.2  -  2025-05-16
 
-* Initial release 
-
+* Initial release

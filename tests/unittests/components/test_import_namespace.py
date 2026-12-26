@@ -43,8 +43,8 @@ def layout_catalog(base_catalog: Catalog):
             <html>
                 <Header title={title}/>
                 <body>
-                    <base.Header title={title} />
-                    <base.Content>{children}</base.Content>
+                    <base:Header title={title} />
+                    <base:Content>{children}</base:Content>
                 </body>
             </html>
             """
@@ -80,43 +80,43 @@ def page_catalog(
 
     @page.component(use={"base": base_catalog})
     def Page1(children: XNode, title: str) -> str:
-        return "<html><base.Header title={title} /></html>"
+        return "<html><base:Header title={title} /></html>"
 
     @page.component(use={"base": base_catalog})
     def Page2(children: XNode, title: str) -> str:
         return (
-            "<html><base.Header title={title} />"
-            "<base.Content>{children}</base.Content></html>"
+            "<html><base:Header title={title} />"
+            "<base:Content>{children}</base:Content></html>"
         )
 
     @page.component(use={"layout": layout_catalog})
     def Page3(children: XNode, title: str) -> str:
-        return "<layout.Html title={title}>{children}</layout.Html>"
+        return "<layout:Html title={title}>{children}</layout:Html>"
 
     @page.component(use={"layout": layout_catalog, "app": app_catalog})
     def Page4(children: XNode, title: str) -> str:
         return """
-            <layout.Layout
+            <layout:Layout
                 title={title}
-                side_bar={<app.Sidebar/>}
+                side_bar={<app:Sidebar/>}
                 >
                 {children}
-            </layout.Layout>
+            </layout:Layout>
         """
 
     @page.component(use={"layout": layout_catalog, "app": app_catalog})
     def Page5(children: XNode, title: str, apps: list[App]) -> str:
         return """
-            <layout.Layout
+            <layout:Layout
                 title={title}
-                side_bar={<app.Sidebar/>}
+                side_bar={<app:Sidebar/>}
                 >
                 {
                     for (app in globals.apps) {
                         <p>{app.name}</p>
                     }
                 }
-            </layout.Layout>
+            </layout:Layout>
         """
 
     @page.component
@@ -126,16 +126,16 @@ def page_catalog(
     @page.component(use={"layout": layout_catalog, "app": app_catalog})
     def Page6(children: XNode, title: str, apps: list[App]) -> str:
         return """
-            <layout.Layout
+            <layout:Layout
                 title={title}
-                side_bar={<app.Sidebar/>}
+                side_bar={<app:Sidebar/>}
                 >
                 {
                     for (app in globals.apps) {
                         <P>{app.name}</P>
                     }
                 }
-            </layout.Layout>
+            </layout:Layout>
         """
 
     return page

@@ -156,8 +156,8 @@ fn parse_open_tag(pair: Pair<Rule>) -> OpenTag {
         }
     }
 
-    if name.contains('.') {
-        let parts: Vec<&str> = name.split('.').collect();
+    if name.contains(':') {
+        let parts: Vec<&str> = name.split(':').collect();
         OpenTag::NSElement(parts[0].to_string(), parts[1].to_string(), attrs)
     } else {
         OpenTag::Element(name, attrs)

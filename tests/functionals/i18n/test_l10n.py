@@ -72,7 +72,7 @@ def Dnpgettext():
 def App():
     return """
     <>
-        <lib.Gettext/>
+        <lib:Gettext/>
     </>
     """
 

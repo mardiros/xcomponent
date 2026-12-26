@@ -25,7 +25,7 @@ comment   = { "<!--" ~ (!"-->" ~ ANY)* ~ "-->" }
 expression = { "{" ~ (expression | (!"}" ~ ANY))* ~ "}" }
 
 ident = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_" )* }
-namespaced_tag = { ident ~ ("." ~ ident)+ }
+namespaced_tag = { ident ~ (":" ~ ident)+ }
 tag_name = { namespaced_tag | ident }
 
 attr_name = @{ (ASCII_ALPHA | "_" ) ~ (ASCII_ALPHANUMERIC | "_" | "-" | ":" | "." )* }

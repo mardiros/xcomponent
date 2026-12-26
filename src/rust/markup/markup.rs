@@ -55,5 +55,4 @@ impl PyMarkup {
     pub fn __eq__(&self, other: &PyMarkup) -> bool {
         self.value == other.value
     }
-
 }

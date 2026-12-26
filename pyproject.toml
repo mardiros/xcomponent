@@ -61,7 +61,10 @@ xcomponent = "xcomponent.adapters.babel:extract_xcomponent"
 
 [tool.uv]
 default-groups = []
-cache-keys = [{file = "src/rust/*.rs"}]
+cache-keys = [
+    {file = "src/rust/*.rs"},
+    {file = "src/rust/*.pest"}
+]
 
 [tool.pytest.ini_options]
 markers = ["wip: work in progress."]

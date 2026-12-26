@@ -9,7 +9,7 @@ use pest_derive::Parser;
 
 use crate::markup::document::{XDocument, XImport, XImportItem};
 use crate::markup::tokens::{
-    XComment, XDocType, XElement, XExpression, XFragment, XNSElement, XNode, XScriptElement, XText,
+    XComment, XDocType, XElement, XExpression, XFragment, XNode, XScriptElement, XText,
 };
 
 #[derive(Parser)]
@@ -34,7 +34,7 @@ fn parse_node(pair: Pair<Rule>) -> Option<XNode> {
             let mut inner = pair.into_inner();
             let open_tag = inner.next().unwrap();
             match parse_open_tag(open_tag) {
-                OpenTag::Element(name, attrs) => {
+                (name, attrs) => {
                     match name.as_str() {
                         "script" | "style" => {
                             let body = inner.as_str();
@@ -58,17 +58,6 @@ fn parse_node(pair: Pair<Rule>) -> Option<XNode> {
                         }
                     }
                 }
-                OpenTag::NSElement(ns, name, attrs) => {
-                    let mut children = parse_nodes(inner);
-                    // we make the distinctions between self closing element
-                    // and normal element from the user input, we must ensure that
-                    // the normal element are still rendered as normal element since
-                    // it is a user choice.
-                    if children.len() == 0 {
-                        children.push(XNode::Text(XText::new("".to_string())));
-                    }
-                    Some(XNode::NSElement(XNSElement::new(ns, name, attrs, children)))
-                }
             }
         }
         Rule::fragment => {
@@ -80,15 +69,9 @@ fn parse_node(pair: Pair<Rule>) -> Option<XNode> {
         Rule::self_closing_element => {
             debug!("Pushing self_closing_element");
             match parse_open_tag(pair) {
-                OpenTag::Element(name, attrs) => {
+                (name, attrs) => {
                     Some(XNode::Element(XElement::new(name, attrs, Vec::new())))
                 }
-                OpenTag::NSElement(ns, name, attrs) => Some(XNode::NSElement(XNSElement::new(
-                    ns,
-                    name,
-                    attrs,
-                    Vec::new(),
-                ))),
             }
         }
         Rule::doctype => {
@@ -125,11 +108,7 @@ fn parse_node(pair: Pair<Rule>) -> Option<XNode> {
     }
 }
 
-enum OpenTag {
-    Element(String, HashMap<String, XNode>),
-    NSElement(String, String, HashMap<String, XNode>),
-}
-fn parse_open_tag(pair: Pair<Rule>) -> OpenTag {
+fn parse_open_tag(pair: Pair<Rule>) -> (String, HashMap<String, XNode>) {
     let mut inner = pair.into_inner();
     let name = inner.next().unwrap().as_str().to_string();
 
@@ -157,12 +136,7 @@ fn parse_open_tag(pair: Pair<Rule>) -> OpenTag {
         }
     }
 
-    if name.contains(':') {
-        let parts: Vec<&str> = name.split(':').collect();
-        OpenTag::NSElement(parts[0].to_string(), parts[1].to_string(), attrs)
-    } else {
-        OpenTag::Element(name, attrs)
-    }
+    (name, attrs)
 }
 
 fn parse_import(pair: Pair<Rule>) -> XImport {

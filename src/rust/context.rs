@@ -392,18 +392,6 @@ impl RenderContext {
         }
         Ok(local_namespace)
     }
-    pub fn push_ns<'py>(&mut self, py: Python<'py>, params: Bound<'py, PyDict>) -> PyResult<()> {
-        let anyparams: Bound<'py, PyAny> = params.extract()?;
-        if let Literal::Dict(d) = Literal::downcast(py, anyparams)? {
-            self.ns_stack.push(d);
-            self.push(py, params)?;
-            debug!("ns stack updated {:?}", self);
-            Ok(())
-        } else {
-            // we comme from a Pydict, so this is dead code, right?
-            Err(PyTypeError::new_err(format!("Invalid rendering type")))
-        }
-    }
 
     pub fn push<'py>(&mut self, py: Python<'py>, params: Bound<'py, PyDict>) -> PyResult<()> {
         let anyparams: Bound<'py, PyAny> = params.extract()?;
@@ -415,12 +403,6 @@ impl RenderContext {
             // we comme from a Pydict, so this is dead code, right?
             Err(PyTypeError::new_err(format!("Invalid rendering type")))
         }
-    }
-
-    pub fn pop_ns(&mut self) {
-        self.ns_stack.pop();
-        self.stack.pop();
-        debug!("ns stack popped {:?}", self);
     }
 
     pub fn pop(&mut self) {

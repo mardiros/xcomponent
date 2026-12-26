@@ -129,9 +129,7 @@ markup_attribute  = _{ markup_attr_name ~ ("=" ~ markup_attr_value)? }
 markup_comment    = _{ "<!--" ~ (!"-->" ~ ANY)* ~ "-->" }
 markup_expression = _{ "{" ~ whitespace* ~ expression ~ whitespace* ~ "}" }
 
-markup_ident          = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
-markup_namespaced_tag =  { markup_ident ~ (":" ~ markup_ident)+ }
-markup_tag_name       =  { markup_namespaced_tag | markup_ident }
+markup_tag_name          = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
 
 markup_attr_name                  = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ":" | ".")* }
 markup_attr_value                 = @{ markup_string_literal_quote | markup_string_literal_doublequote | markup_expression }

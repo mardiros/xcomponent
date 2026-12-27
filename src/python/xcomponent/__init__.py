@@ -1,4 +1,5 @@
 """XComponent library."""
+
 from importlib import metadata
 
 from xcomponent.adapters.babel import extract_xcomponent

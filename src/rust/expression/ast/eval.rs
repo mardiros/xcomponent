@@ -7,13 +7,13 @@ use pyo3::exceptions::{
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
-use crate::namespace::XNamespace;
 use crate::context::{BuiltinCallable, Literal, LiteralKey, RenderContext, Truthy};
 use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
 use crate::expression::tokens::{ExpressionToken, ForPattern, UnaryOperator};
 use crate::expression::{parser::tokenize, tokens::Operator};
 use crate::markup::tokens::ToHtml;
+use crate::namespace::XNamespace;
 
 fn eval_add(l: Literal, r: Literal) -> PyResult<Literal> {
     match (l, r) {

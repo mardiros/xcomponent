@@ -1,4 +1,5 @@
 """Create entrypoint to extrat translations from markup."""
+
 from collections.abc import Iterator
 from tokenize import STRING, generate_tokens
 from typing import Any, BinaryIO

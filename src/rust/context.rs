@@ -6,9 +6,9 @@ use pyo3::marker::Python;
 use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString, PyTuple};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
-use crate::namespace::XNamespace;
 use crate::markup::document::XDocument;
 use crate::markup::tokens::{ToHtml, XNode};
+use crate::namespace::XNamespace;
 
 pub trait Truthy {
     fn is_truthy(&self) -> bool;

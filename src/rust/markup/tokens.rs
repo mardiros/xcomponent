@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use pyo3::prelude::*;
 
 use crate::{
-    namespace::XNamespace,
     context::{Literal, RenderContext},
     expression::ast::eval::eval_expression,
     markup::markup::PyMarkup,
+    namespace::XNamespace,
 };
 
 #[inline]
@@ -228,8 +228,12 @@ impl ToHtml for XElement {
                         _ => name.replace('-', "_"),
                     };
                     if let XNode::Expression(ref expression) = attrnode {
-                        let node_attr_v =
-                            eval_expression(py, expression.expression(), &local_namespace, context)?;
+                        let node_attr_v = eval_expression(
+                            py,
+                            expression.expression(),
+                            &local_namespace,
+                            context,
+                        )?;
 
                         match node_attr_v {
                             Literal::Markup(s) => {

@@ -8,17 +8,17 @@ use env_logger;
 
 use pyo3::prelude::*;
 
-mod namespace;
 mod context;
 mod expression;
 mod markup;
+mod namespace;
 
-use crate::namespace::XNamespace;
 use crate::context::RenderContext;
 use crate::expression::i18n::extract_expr_i18n_messages;
 use crate::markup::markup::PyMarkup;
 use crate::markup::parser::parse_document;
 use crate::markup::tokens::{NodeType, XComment, XElement, XExpression, XFragment, XNode, XText};
+use crate::namespace::XNamespace;
 
 #[pymodule]
 fn xcore(m: &Bound<'_, PyModule>) -> PyResult<()> {

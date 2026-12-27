@@ -94,10 +94,15 @@ class Markup:
 
 def parse_document(raw: str, namespace: str) -> XDocument:
     """
-    Parse the given markup and return the root XNode.
+    Parse the given document and return it as a XDocument.
 
     If the raw template is not valid, then a ValueError exception is raised,
     with an invalid markup hint message.
+
+    :param raw: template string
+    :param namespace: the default namespace to use, usually the
+        namespace of the root node of the markup.
+    :return: parsed document.
     """
 
 def extract_expr_i18n_messages(

@@ -578,6 +578,50 @@ functions that are available without explicit imports.
 This keeps templates concise while allowing application-specific components 
 to remain organized in their own namespaces.
 
+### Properties
+
+XComponent supports properties through the `@catalog.property` decorator.
+Properties are values registered in a namespace that can be imported and accessed by any component.
+They are particularly useful for sharing configuration or request-specific data without passing it through component arguments.
+
+You can define a property with a default value:
+
+```python
+@catalog.property(namespace="app")
+def theme() -> str:
+    return "light"
+```
+
+Import and use it in a component just like any other symbol:
+
+```html
+from app import theme;
+
+<div class={theme}>
+    Hello!
+</div>
+```
+
+Properties can also be overridden for a specific render operation by passing a 
+`context` dictionary to `catalog.render()`:
+
+```python
+catalog.render(
+    "<Page/>",
+    context={"app.theme": "dark"},
+)
+```
+
+The value supplied in the render context takes precedence over the property's default value.
+
+Properties are read-only from templates and are shared throughout the component tree.
+Their values are scoped to a render operation, so separate renders can use different
+values without interfering with one another.
+
+This makes properties useful for application-wide configuration, themes, localization,
+and request-specific data.
+
+
 ### I18n support
 
 XComponent supports i18n using babel, babel helpers has to be registered

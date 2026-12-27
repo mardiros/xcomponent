@@ -39,9 +39,9 @@ impl PyCallable {
 #[pyclass(skip_from_py_object)]
 #[derive(Debug)]
 pub struct XTemplate {
-    xdoc: Py<XDocument>,
+    pub xdoc: Py<XDocument>,
     params: Py<PyDict>,
-    defaults: Py<PyDict>,
+    pub defaults: Py<PyDict>,
 }
 
 #[pymethods]
@@ -173,12 +173,10 @@ impl XNamespace {
         Ok(())
     }
 
-    pub fn get_component<'py>(
-        &'py self,
-        py: Python<'py>,
-        name: &'py str,
-    ) -> Option<&'py Bound<'py, XTemplate>> {
-        self.components.get(name).map(|node| node.bind(py))
+    pub fn get_component(&self, py: Python<'_>, name: &str) -> Option<Py<XTemplate>> {
+        self.components
+            .get(name)
+            .map(|component| component.clone_ref(py))
     }
 
     pub fn get_function<'py>(

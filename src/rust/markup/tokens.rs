@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
-use pyo3::{prelude::*, types::PyDict};
+use pyo3::prelude::*;
 
 use crate::{
     catalog::XNamespace,
     context::{Literal, RenderContext},
     expression::ast::eval::eval_expression,
-    markup::{document::XDocument, markup::PyMarkup},
+    markup::markup::PyMarkup,
 };
 
 #[inline]
@@ -204,13 +204,19 @@ impl ToHtml for XElement {
     ) -> PyResult<String> {
         let mut result = String::new();
 
-        match catalog.get_component(py, self.name()) {
+        let component = catalog.get_component(py, self.name()).or_else(|| {
+            let builtins = context.get_ns(py, "builtins").ok()?;
+            let builtins = builtins.borrow(py);
+            builtins.get_component(py, self.name())
+        });
+
+        match component {
             Some(py_template) => {
                 debug!("Rendering template {}", py_template);
-
-                let xdoc = py_template.getattr("xdoc")?.extract::<XDocument>()?;
-                let node = py_template.getattr("root")?.extract::<XNode>()?;
-                let node_attrs = py_template.getattr("defaults")?.cast::<PyDict>()?.copy()?;
+                let py_template = py_template.borrow(py);
+                let xdoc = py_template.xdoc.borrow(py).clone();
+                let node = xdoc.root.clone();
+                let node_attrs = py_template.defaults.bind(py).copy()?;
                 let ns = context.get_ns(py, xdoc.namespace.as_str())?;
                 let ns = ns.borrow(py);
                 let local_catalog = context.load_imports(py, &xdoc, &*ns)?;

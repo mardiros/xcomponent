@@ -135,7 +135,11 @@ class Catalog:
 
             @wraps(fn)
             def render(*args: Any, **kwargs: Any) -> str:
-                template = ns.get_component(component_name or fn_name)
+                template = ns.get_component(
+                    component_name or fn_name
+                ) or self._namespaces["builtins"].get_component(
+                    component_name or fn_name
+                )
                 context = RenderContext(self._namespaces)
                 context.push(template.defaults)
                 if args:

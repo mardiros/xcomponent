@@ -377,8 +377,12 @@ impl RenderContext {
                     .to_string();
 
                 if let Some(component) = ns.get_component(py, &comp_imported.name) {
-                    local_namespace.copy_component(key, component.clone().unbind());
+                    local_namespace.copy_component(key, component);
                 } else if let Some(function) = ns.get_function(py, &comp_imported.name) {
+                    local_namespace.copy_function(key, function.clone().unbind());
+                } else if let Some(component) = ns.get_component(py, "builtins") {
+                    local_namespace.copy_component(key, component);
+                } else if let Some(function) = ns.get_function(py, "builtins") {
                     local_namespace.copy_function(key, function.clone().unbind());
                 } else {
                     return Err(PyImportError::new_err(format!(

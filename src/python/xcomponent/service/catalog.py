@@ -39,7 +39,7 @@ class Catalog:
 
     def __init__(self) -> None:
         self._namespaces: dict[str, XNamespace] = {}
-        self._namespaces["builtins"] = XNamespace("builtins")
+        self.load_builtins()
 
     def render(self, content: str, **params: Any) -> str:
         """
@@ -203,3 +203,43 @@ class Catalog:
             return fn
 
         return decorator
+
+    def load_builtins(self):
+        """Load builtins function to the builtins catalog."""
+        self.function(abs)
+        self.function(all)
+        self.function(any)
+        self.function(ascii)
+        self.function(bin)
+        self.function(bool)
+        self.function(chr)
+        self.function(dir)
+        self.function(divmod)
+        self.function(enumerate)
+        self.function(filter)
+        self.function(float)
+        self.function(hash)
+        self.function(hex)
+        self.function(id)
+        self.function(int)
+        self.function(iter)
+        self.function(len)
+        self.function(list)
+        self.function(map)
+        self.function(max)
+        self.function(min)
+        self.function(next)
+        self.function(oct)
+        self.function(ord)
+        self.function(pow)
+        self.function(range)
+        self.function(repr)
+        self.function(reversed)
+        self.function(round)
+        self.function(slice)
+        self.function(sorted)
+        self.function(str)
+        self.function(sum)
+        self.function(type)
+        self.function(vars)
+        self.function(zip)

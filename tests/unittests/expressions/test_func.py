@@ -5,8 +5,6 @@ from xcomponent import Catalog
 @pytest.fixture(autouse=True)
 def functions(catalog: Catalog):
 
-    catalog.function(max)
-
     @catalog.function
     def my_max(i: int, j: int):
         return max(i, j)

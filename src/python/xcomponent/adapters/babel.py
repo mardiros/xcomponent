@@ -1,3 +1,4 @@
+"""Create entrypoint to extrat translations from markup."""
 from collections.abc import Iterator
 from tokenize import STRING, generate_tokens
 from typing import Any, BinaryIO
@@ -19,6 +20,7 @@ ExtractionInfo = tuple[lineno, funcname, message, comments]
 
 
 def extract_from_markup(node: XNode, offset: int) -> Iterator[ExtractionInfo]:
+    """Extract localizable strings from an XNode."""
     match node.unwrap():
         case XFragment(children):
             for child in children:

@@ -530,6 +530,54 @@ Example:
 {y}
 ```
 
+### Namespaces and imports
+
+XComponent organizes components and functions into **namespaces**. 
+A namespace acts as a module that groups related components and functions, 
+making them reusable across templates. To use them, explicitly import the symbols 
+you need with `from ... import ...`.
+You can also use aliases to give imported symbols a different name. For example:
+
+```python
+from xcomponent import Catalog, XNode
+
+catalog = Catalog()
+
+# by default, namespace is the current python module (__module__).
+@catalog.component(namespace="components.layout")
+def Layout(children: XNode) -> str:
+    return "<html>{children}</html>"
+
+
+@catalog.component(namespace="components.ui")
+def Button(children: XNode) -> str:
+    return "<button>{children}</button>"
+
+
+@catalog.component(namespace="components.ui")
+def Card(children: XNode) -> str:
+    return "<div>{children}</div>"
+
+
+@catalog.component
+def Page():
+    return """
+        from components.layout import Layout;
+        from components.ui import Button, Card as UiCard;
+        
+        <Layout>
+            <Button>Click me</Button>
+            <UiCard>My card</UiCard>
+        </Layout>
+    """
+```
+
+XComponent also provides a `builtins` namespace containing built-in components and 
+functions that are available without explicit imports.
+
+This keeps templates concise while allowing application-specific components 
+to remain organized in their own namespaces.
+
 ### I18n support
 
 XComponent supports i18n using babel, babel helpers has to be registered

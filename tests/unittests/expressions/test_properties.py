@@ -47,10 +47,10 @@ def test_context_default(catalog: Catalog):
     )
 
 
-def test_context_default(catalog: Catalog):
+def test_context_override(catalog: Catalog):
     request = object()
     catalog.property("request", namespace="http")(request)
-    assert catalog.render("""<Page/>""") == (
+    assert catalog.render("""<Page/>""", context={"app.theme": "dark"}) == (
         "<!DOCTYPE html><html><head><title>hello</title></head>"
-        '<body class="light"><div>Hello context</div></body></html>'
+        '<body class="dark"><div>Hello context</div></body></html>'
     )

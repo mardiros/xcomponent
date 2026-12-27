@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 
 use pyo3::{
+    exceptions::PyTypeError,
     prelude::*,
     types::{PyAny, PyDict, PyTuple},
 };
 
 use crate::{
-    context::RenderContext,
+    context::{Literal, LiteralKey, RenderContext},
     markup::{
         document::XDocument,
         parser::parse_document,
@@ -247,7 +248,18 @@ impl XNamespace {
         xdoc: &XDocument,
         context: &'py mut RenderContext,
     ) -> PyResult<String> {
-        let local_namespace = context.load_imports(py, &xdoc, self)?;
+        let local_namespace = context.load_imports(py, xdoc, self)?;
+
+        let initial_context = match context.get(&LiteralKey::Str("context".to_owned())) {
+            Some(Literal::Dict(d)) => Some(d.clone()),
+            Some(_) => return Err(PyTypeError::new_err("context must be a dict")),
+            None => None,
+        };
+
+        if let Some(initial_context) = initial_context {
+            context.set_override_properties(&initial_context);
+        }
+
         xdoc.root.to_html(py, &local_namespace, context)
     }
 

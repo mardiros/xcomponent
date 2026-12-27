@@ -222,7 +222,7 @@ impl XNamespace {
         xdoc: &XDocument,
         context: &'py mut RenderContext,
     ) -> PyResult<String> {
-        let local_namespace = context.load_imports(py, &xdoc, self.clone())?;
+        let local_namespace = context.load_imports(py, &xdoc, self)?;
         xdoc.root.to_html(py, &local_namespace, context)
     }
 

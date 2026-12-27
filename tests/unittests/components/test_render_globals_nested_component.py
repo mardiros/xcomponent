@@ -6,7 +6,7 @@ from xcomponent import Catalog, Component, XNode
 
 @pytest.fixture()
 def HelloWebPage(catalog: Catalog):
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Layout(head: XNode, children: XNode) -> str:
         return """
             <>
@@ -22,7 +22,7 @@ def HelloWebPage(catalog: Catalog):
             </>
         """
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def HtmlHead(globals: Any) -> str:
         return """
             <>
@@ -36,7 +36,7 @@ def HelloWebPage(catalog: Catalog):
             </>
         """
 
-    @catalog.component()
+    @catalog.component(namespace="tests.unittests.conftest")
     def HelloWebPage(globals: Any) -> str:
         return """
         <Layout head={<HtmlHead />}>

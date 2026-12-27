@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use pyo3::exceptions::PyTypeError;
+use pyo3::exceptions::{PyImportError, PyTypeError};
 use pyo3::marker::Python;
 use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString, PyTuple};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
-use crate::catalog::XCatalog;
+use crate::catalog::XNamespace;
+use crate::markup::document::XDocument;
 use crate::markup::tokens::{ToHtml, XNode};
 
 pub trait Truthy {
@@ -253,7 +254,7 @@ impl ToHtml for Literal {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XCatalog,
+        catalog: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         debug!("Rendering Literal {:?}", self);
@@ -325,22 +326,24 @@ impl ToHtml for Literal {
 pub struct RenderContext {
     stack: Vec<HashMap<LiteralKey, Literal>>,
     ns_stack: Vec<HashMap<LiteralKey, Literal>>,
+    namespaces: Py<PyDict>,
 }
 
 #[pymethods]
 impl RenderContext {
     #[new]
-    pub fn new() -> Self {
-        Self {
+    pub fn new(namespaces: Bound<'_, PyDict>) -> PyResult<Self> {
+        Ok(Self {
             stack: vec![],
             ns_stack: vec![],
-        }
+            namespaces: namespaces.unbind(),
+        })
     }
-
-    pub fn shadow(&self) -> RenderContext {
+    pub fn shadow<'py>(&self, py: Python<'py>) -> RenderContext {
         let mut shadow_context = Self {
             stack: self.ns_stack.clone(),
             ns_stack: self.ns_stack.clone(),
+            namespaces: self.namespaces.clone_ref(py),
         };
         let gblk = LiteralKey::Str("globals".to_string());
         if let Some(glb) = self.get(&gblk) {
@@ -348,18 +351,45 @@ impl RenderContext {
         }
         shadow_context
     }
+    pub fn load_imports<'py>(
+        &mut self,
+        py: Python<'py>,
+        xdoc: &XDocument,
+        namespace: &XNamespace,
+    ) -> PyResult<XNamespace> {
+        let mut local_namespace = namespace.clone_ref(py);
+        let namespaces = self.namespaces.bind(py);
 
-    pub fn push_ns<'py>(&mut self, py: Python<'py>, params: Bound<'py, PyDict>) -> PyResult<()> {
-        let anyparams: Bound<'py, PyAny> = params.extract()?;
-        if let Literal::Dict(d) = Literal::downcast(py, anyparams)? {
-            self.ns_stack.push(d);
-            self.push(py, params)?;
-            debug!("ns stack updated {:?}", self);
-            Ok(())
-        } else {
-            // we comme from a Pydict, so this is dead code, right?
-            Err(PyTypeError::new_err(format!("Invalid rendering type")))
+        for import in &xdoc.imports {
+            let namespace = namespaces
+                .get_item(import.namespace.as_str())?
+                .ok_or_else(|| {
+                    PyImportError::new_err(format!("No xmodule named '{}'", import.namespace))
+                })?;
+
+            let ns: PyRef<'_, XNamespace> = namespace.extract()?;
+
+            for comp_imported in &import.components {
+                let key = comp_imported
+                    .alias
+                    .as_deref()
+                    .unwrap_or(&comp_imported.name)
+                    .to_string();
+
+                if let Some(component) = ns.get_component(py, &comp_imported.name) {
+                    local_namespace.copy_component(key, component.clone().unbind());
+                } else if let Some(function) = ns.get_function(py, &comp_imported.name) {
+                    local_namespace.copy_function(key, function.clone().unbind());
+                } else {
+                    return Err(PyImportError::new_err(format!(
+                        "Cannot import {} from {}",
+                        comp_imported.name, import.namespace
+                    )));
+                }
+            }
         }
+
+        Ok(local_namespace)
     }
 
     pub fn push<'py>(&mut self, py: Python<'py>, params: Bound<'py, PyDict>) -> PyResult<()> {
@@ -374,15 +404,19 @@ impl RenderContext {
         }
     }
 
-    pub fn pop_ns(&mut self) {
-        self.ns_stack.pop();
-        self.stack.pop();
-        debug!("ns stack popped {:?}", self);
-    }
-
     pub fn pop(&mut self) {
         self.stack.pop();
         debug!("stack popped {:?}", self.stack);
+    }
+
+    pub fn get_ns<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Py<XNamespace>> {
+        let namespaces = self.namespaces.bind(py);
+
+        let namespace = namespaces
+            .get_item(name)?
+            .ok_or_else(|| PyImportError::new_err(format!("No xmodule named '{}'", name)))?;
+
+        Ok(namespace.extract()?)
     }
 }
 

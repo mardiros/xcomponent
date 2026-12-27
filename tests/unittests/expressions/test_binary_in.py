@@ -12,7 +12,7 @@ class DummyContainer:
 
 @pytest.fixture()
 def In(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def In(
         needle: int | bool | str | UUID | None,
         haystack: list[int | bool | str | UUID] | dict[int | bool | str | UUID, Any],
@@ -24,7 +24,7 @@ def In(catalog: Catalog) -> Component:
 
 @pytest.fixture()
 def NotIn(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def NotIn(
         needle: int | bool | str | UUID | None,
         haystack: list[int | bool | str | UUID] | dict[int | bool | str | UUID, Any],

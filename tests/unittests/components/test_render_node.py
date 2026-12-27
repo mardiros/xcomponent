@@ -62,7 +62,7 @@ def HtmlHead(catalog: Catalog):
 
 @pytest.fixture(autouse=True)
 def Details(catalog: Catalog):
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Details(summary: str, children: XNode, opened: bool = False):
         return """
             <details open={opened}>

@@ -7,7 +7,7 @@ use pyo3::exceptions::{
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
-use crate::catalog::XCatalog;
+use crate::catalog::XNamespace;
 use crate::context::{BuiltinCallable, Literal, LiteralKey, RenderContext, Truthy};
 use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
@@ -319,7 +319,7 @@ fn bind_pattern(
 pub fn eval_ast<'py>(
     py: Python<'py>,
     ast: &'py AST,
-    catalog: &XCatalog,
+    catalog: &XNamespace,
     context: &mut RenderContext,
 ) -> Result<Literal, PyErr> {
     match ast {
@@ -653,7 +653,7 @@ pub fn eval_ast<'py>(
 pub fn eval_expression<'py>(
     py: Python<'py>,
     expression: &str,
-    catalog: &XCatalog,
+    catalog: &XNamespace,
     context: &mut RenderContext,
 ) -> Result<Literal, PyErr> {
     info!(

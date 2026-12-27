@@ -16,7 +16,7 @@ class Product(TypedDict):
 
 @pytest.fixture
 def DummyNode(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DummyNode(a: int) -> str:
         return """<p>{a}</p>"""
 
@@ -25,7 +25,7 @@ def DummyNode(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def TypeToStr(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def TypeToStr(a: Any) -> str:
         return """<>{a}</>"""
 
@@ -34,7 +34,7 @@ def TypeToStr(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def DictComplexType(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DictComplexType(u: User) -> str:
         return """<>{u.username}</>"""
 
@@ -43,7 +43,7 @@ def DictComplexType(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def NestedDictComplexType(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def NestedDictComplexType(product: Product) -> str:
         return """<>{product.owner.username}</>"""
 
@@ -52,7 +52,7 @@ def NestedDictComplexType(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def DynamicKeyDictComplexType(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DynamicKeyDictComplexType(
         products: dict[UUID | int, Product], product_id: UUID | int
     ) -> str:
@@ -73,7 +73,7 @@ class ProductModel:
 
 @pytest.fixture
 def DynamicKeyDictComplexType2(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DynamicKeyDictComplexType2(
         users: dict[UUID, UserModel], product: ProductModel
     ) -> str:
@@ -84,7 +84,7 @@ def DynamicKeyDictComplexType2(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def DynamicKeyListComplexType(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DynamicKeyListComplexType(users: list[User], user_id: int) -> str:
         return """<>{users[user_id].username}</>"""
 

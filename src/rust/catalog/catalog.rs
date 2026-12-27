@@ -8,7 +8,8 @@ use pyo3::{
 use crate::{
     context::RenderContext,
     markup::{
-        parser::parse_markup,
+        document::XDocument,
+        parser::parse_document,
         tokens::{ToHtml, XNode},
     },
 };
@@ -38,32 +39,34 @@ impl PyCallable {
 #[pyclass(skip_from_py_object)]
 #[derive(Debug)]
 pub struct XTemplate {
-    node: Py<XNode>,
+    xdoc: Py<XDocument>,
     params: Py<PyDict>,
     defaults: Py<PyDict>,
-    namespaces: Py<PyDict>,
 }
 
 #[pymethods]
 impl XTemplate {
     #[new]
-    pub fn new(
-        node: Py<XNode>,
-        params: Py<PyDict>,
-        defaults: Py<PyDict>,
-        namespaces: Py<PyDict>,
-    ) -> Self {
+    pub fn new(xdoc: Py<XDocument>, params: Py<PyDict>, defaults: Py<PyDict>) -> Self {
         XTemplate {
-            node,
+            xdoc,
             params,
             defaults,
-            namespaces,
         }
     }
 
     #[getter]
-    pub fn node<'py>(&self, py: Python<'py>) -> &Bound<'py, XNode> {
-        self.node.bind(py)
+    pub fn xdoc<'py>(&self, py: Python<'py>) -> &Bound<'py, XDocument> {
+        self.xdoc.bind(py)
+    }
+
+    #[getter]
+    pub fn root<'py>(&self, py: Python<'py>) -> XNode {
+        self.xdoc
+            .getattr(py, "root")
+            .unwrap()
+            .extract::<XNode>(py)
+            .unwrap()
     }
 
     #[getter]
@@ -76,13 +79,8 @@ impl XTemplate {
         self.defaults.bind(py)
     }
 
-    #[getter]
-    pub fn namespaces<'py>(&self, py: Python<'py>) -> &Bound<'py, PyAny> {
-        self.namespaces.bind(py)
-    }
-
     pub fn __str__<'py>(&self, py: Python<'py>) -> Result<String, PyErr> {
-        let r = self.node.getattr(py, "__repr__")?.call0(py)?;
+        let r = self.xdoc.getattr(py, "__repr__")?.call0(py)?;
         let res: String = r.extract(py)?;
         let p = self.params.getattr(py, "__repr__")?.call0(py)?;
         let pres: String = p.extract(py)?;
@@ -91,16 +89,48 @@ impl XTemplate {
 }
 
 #[pyclass(skip_from_py_object)]
-pub struct XCatalog {
+#[derive(Debug)]
+pub struct XNamespace {
+    name: String,
     components: HashMap<String, Py<XTemplate>>,
     functions: HashMap<String, Py<PyCallable>>,
 }
 
+impl XNamespace {
+    pub fn name(&self) -> &str {
+        self.name.as_str()
+    }
+    pub fn copy_component(&mut self, name: String, component: Py<XTemplate>) {
+        self.components.insert(name, component);
+    }
+
+    pub fn copy_function(&mut self, name: String, function: Py<PyCallable>) {
+        self.functions.insert(name, function);
+    }
+
+    pub fn clone_ref(&self, py: Python<'_>) -> Self {
+        Self {
+            name: self.name.clone(),
+            components: self
+                .components
+                .iter()
+                .map(|(name, template)| (name.clone(), template.clone_ref(py)))
+                .collect(),
+            functions: self
+                .functions
+                .iter()
+                .map(|(name, function)| (name.clone(), function.clone_ref(py)))
+                .collect(),
+        }
+    }
+}
+
 #[pymethods]
-impl XCatalog {
+impl XNamespace {
     #[new]
-    pub fn new() -> Self {
-        XCatalog {
+    pub fn new(name: &str) -> Self {
+        XNamespace {
+            name: name.to_owned(),
             components: HashMap::new(),
             functions: HashMap::new(),
         }
@@ -113,16 +143,15 @@ impl XCatalog {
         template: &str,
         params: Py<PyDict>,
         defaults: Py<PyDict>,
-        namespaces: Py<PyDict>,
     ) -> PyResult<()> {
-        let node = parse_markup(template).map_err(|e| {
+        let xdoc = parse_document(template, self.name()).map_err(|e| {
             pyo3::exceptions::PyValueError::new_err(format!(
                 "Cannot parse component <{}/>:\n    {}",
                 name, e
             ))
         })?;
-        let py_node = Py::new(py, node)?;
-        let template = XTemplate::new(py_node, params, defaults, namespaces);
+        let py_xdoc = Py::new(py, xdoc)?;
+        let template = XTemplate::new(py_xdoc, params, defaults);
         info!("Registering node {}", name);
         debug!("{:?}", template);
         let py_template = Py::new(py, template)?;
@@ -144,12 +173,20 @@ impl XCatalog {
         Ok(())
     }
 
-    pub fn get<'py>(
+    pub fn get_component<'py>(
         &'py self,
         py: Python<'py>,
         name: &'py str,
     ) -> Option<&'py Bound<'py, XTemplate>> {
         self.components.get(name).map(|node| node.bind(py))
+    }
+
+    pub fn get_function<'py>(
+        &'py self,
+        py: Python<'py>,
+        name: &'py str,
+    ) -> Option<&'py Bound<'py, PyCallable>> {
+        self.functions.get(name).map(|node| node.bind(py))
     }
 
     pub fn functions(&self) -> &HashMap<String, Py<PyCallable>> {
@@ -179,22 +216,33 @@ impl XCatalog {
         node.to_html(py, &self, context)
     }
 
-    #[pyo3(signature = (template, **kwds))]
+    pub fn render_doc<'py>(
+        &self,
+        py: Python<'py>,
+        xdoc: &XDocument,
+        context: &'py mut RenderContext,
+    ) -> PyResult<String> {
+        let local_namespace = context.load_imports(py, &xdoc, self)?;
+        xdoc.root.to_html(py, &local_namespace, context)
+    }
+
+    #[pyo3(signature = (template, namespaces, params))]
     pub fn render<'py>(
         &self,
         py: Python<'py>,
         template: &str,
-        kwds: Option<Bound<'py, PyDict>>,
+        namespaces: Bound<'py, PyDict>,
+        params: Option<Bound<'py, PyDict>>,
     ) -> PyResult<String> {
-        let node = parse_markup(template)?;
-        let params = if let Some(params) = kwds {
-            params
-        } else {
-            PyDict::new(py)
-        };
-        let mut context = RenderContext::new();
-        context.push(py, params)?;
+        let xdoc = parse_document(template, self.name())?;
+        // let params = if let Some(params) = kwds {
+        //     params
+        // } else {
+        //     PyDict::new(py)
+        // };
+        let mut context = RenderContext::new(namespaces)?;
+        context.push(py, params.unwrap_or(PyDict::new(py)))?;
 
-        self.render_node(py, &node, &mut context)
+        self.render_doc(py, &xdoc, &mut context)
     }
 }

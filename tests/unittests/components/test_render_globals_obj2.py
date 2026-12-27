@@ -14,7 +14,7 @@ class Page:
 
 @pytest.fixture(autouse=True)
 def Home(catalog: Catalog):
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Excerpt(page: Page) -> str:
         return """
         <div>
@@ -25,7 +25,7 @@ def Home(catalog: Catalog):
         </div>
         """
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Home(globals: Mapping[str, Any]) -> str:
         return """
             <div>

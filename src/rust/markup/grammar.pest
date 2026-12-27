@@ -1,7 +1,23 @@
+document = {
+    import* ~ (fragment | element)
+}
+
 whitespace = _{ " " | "\t" | "\n" | "\r" }
 
-document = _{ SOI ~ (fragment | element) ~ EOI }
-node     = _{ doctype | element | expression | fragment | comment | text }
+import = {
+    "from" ~ whitespace+ ~ import_namespace ~ whitespace+ ~ "import" ~ whitespace+ ~ import_list ~ ";" ~ whitespace*
+}
+
+import_list = {
+    import_item ~ ("," ~ whitespace* ~ import_item)*
+}
+
+import_namespace = { ident ~ ("." ~ ident)* }
+import_item      = {
+    whitespace* ~ ident ~ (whitespace+ ~ "as" ~ whitespace+ ~ ident)?
+}
+
+node = _{ doctype | element | expression | fragment | comment | text }
 
 element = _{ self_closing_element | normal_element }
 
@@ -23,8 +39,7 @@ comment    =  { "<!--" ~ (!"-->" ~ ANY)* ~ "-->" }
 expression =  { "{" ~ (expression | (!"}" ~ ANY))* ~ "}" }
 
 ident          = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
-namespaced_tag =  { ident ~ (":" ~ ident)+ }
-tag_name       =  { namespaced_tag | ident }
+tag_name       =  { ident }
 
 attr_name  = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ":" | ".")* }
 attr_value = @{ string_literal_quote | string_literal_doublequote | expression }

@@ -29,18 +29,6 @@ class XElement:
         self, name: str, attrs: dict[str, XNode], children: list[XNode]
     ) -> None: ...
 
-class XNSElement:
-    namespace: str
-    name: str
-    attrs: dict[str, XNode]
-    children: list[XNode]
-
-    __match_args__ = ("namespace", "name", "attrs", "children")
-
-    def __init__(
-        self, namespace: str, name: str, attrs: dict[str, XNode], children: list[XNode]
-    ) -> None: ...
-
 class XScriptElement:
     name: str
     attrs: dict[str, XNode]
@@ -91,7 +79,10 @@ class XNode:
     def __eq__(self, other: object) -> bool: ...
     def unwrap(
         self,
-    ) -> XFragment | XElement | XNSElement | XComment | XText | XExpression: ...
+    ) -> XFragment | XElement | XComment | XText | XExpression: ...
+
+class XDocument:
+    root: XNode
 
 class Markup:
     """A string like object that hold markup safe node."""
@@ -101,12 +92,17 @@ class Markup:
     def __radd__(self, other: Self) -> Self: ...
     def encode(self, encoding: str | None = None) -> bytes: ...
 
-def parse_markup(raw: str) -> XNode:
+def parse_document(raw: str, namespace: str) -> XDocument:
     """
-    Parse the given markup and return the root XNode.
+    Parse the given document and return it as a XDocument.
 
     If the raw template is not valid, then a ValueError exception is raised,
     with an invalid markup hint message.
+
+    :param raw: template string
+    :param namespace: the default namespace to use, usually the
+        namespace of the root node of the markup.
+    :return: parsed document.
     """
 
 def extract_expr_i18n_messages(
@@ -117,28 +113,32 @@ def extract_expr_i18n_messages(
     """
 
 class XTemplate:
-    node: XNode
+    xdoc: XDocument
+    root: XNode
     params: Mapping[str, type | Any]
     defaults: Mapping[str, Any]
 
-class XCatalog:
+class XNamespace:
     """Catalog of templates en functions."""
 
-    def __init__(self) -> None: ...
+    def __init__(self, name: str) -> None: ...
     def add_component(
         self,
         name: str,
         template: str,
         params: Mapping[str, type | Any],
         defaults: Mapping[str, Any],
-        namespaces: Mapping[str, XCatalog],
     ) -> None: ...
     def add_function(self, name: str, fn: Callable[..., Any]) -> None: ...
-    def get(self, name: str) -> XTemplate: ...
+    def get_component(self, name: str) -> XTemplate: ...
+    def get_function(self, name: str) -> Callable[..., Any]: ...
     def render_node(self, node: XNode, params: RenderContext) -> str: ...
-    def render(self, template: str, **params: dict[str, Any]) -> str: ...
+    def render_doc(self, xdoc: XDocument, params: RenderContext) -> str: ...
+    def render(
+        self, template: str, namespaces: dict[str, XNamespace], params: dict[str, Any]
+    ) -> str: ...
 
 class RenderContext:
-    def __init__(self) -> None: ...
+    def __init__(self, namespaces: dict[str, XNamespace]) -> None: ...
     def push(self, params: Mapping[str, Any]) -> None: ...
     def pop(self) -> None: ...

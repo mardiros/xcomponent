@@ -11,7 +11,7 @@ class Storage(BaseModel):
 @pytest.fixture()
 def StoragePage(catalog: Catalog):
 
-    @catalog.component()
+    @catalog.component(namespace="tests.unittests.conftest")
     def StoragePage(storage: Storage) -> str:
         return """
         <dl>

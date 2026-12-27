@@ -1,3 +1,3 @@
 mod catalog;
 
-pub use catalog::XCatalog;
+pub use catalog::{XNamespace, XTemplate};

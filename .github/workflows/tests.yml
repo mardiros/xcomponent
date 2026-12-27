@@ -46,4 +46,4 @@ jobs:
 
       - name: "Run unit tests"
         run: |
-          uv run pytest -sxv
+          uv run pytest -sxv tests/unittests

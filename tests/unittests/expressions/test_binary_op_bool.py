@@ -6,7 +6,7 @@ from xcomponent import Catalog, Component
 
 @pytest.fixture()
 def AndOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def AndOp(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a and b}</>"""
 
@@ -15,7 +15,7 @@ def AndOp(catalog: Catalog) -> Component:
 
 @pytest.fixture()
 def OrOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def OrOp(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a or b}</>"""
 
@@ -24,7 +24,7 @@ def OrOp(catalog: Catalog) -> Component:
 
 @pytest.fixture()
 def ParenthesisOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def ParenthesisOp(a: int | bool | str, b: bool, c: int | bool | str) -> str:
         return """<>{a or (b and c)}</>"""
 
@@ -33,7 +33,7 @@ def ParenthesisOp(catalog: Catalog) -> Component:
 
 @pytest.fixture()
 def NestedParenthesisOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def NestedParenthesisOp(a: bool, b: bool, c: bool, d: bool) -> str:
         return """<>{a or (b and (c or d))}</>"""
 

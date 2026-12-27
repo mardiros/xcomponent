@@ -1,3 +1,14 @@
+## 0.16.0  -  2026-12-27
+
+* New API has been designed to replace NSElement
+  `@catalog.component` and `@catalog.function` use a namespace argument defaulting to python module name as a namespace.
+  A template document now support `from ... import ...;` statement to share template.
+  A `@catalog.property` has been designed to replace global vars, with a special `context` keyword used in `catalog.render`.
+  See documentation for more informations.
+* Breaking change: NSElement has been removed.
+* Breaking change: use keyword has been removed (used to import a NSElement
+
+
 ## 0.15.2 - 2026-12-25
 
 - Disable build on apple x64

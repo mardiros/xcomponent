@@ -135,7 +135,7 @@ def page_catalog(catalog: Catalog):
             </Layout>
         """
 
-    @catalog.component()
+    @catalog.component(namespace="builtins")
     def P(children: XNode) -> str:
         return "<p>{children}</p>"
 

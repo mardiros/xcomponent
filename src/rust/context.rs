@@ -377,9 +377,9 @@ impl RenderContext {
                     .to_string();
 
                 if let Some(component) = ns.get_component(py, &comp_imported.name) {
-                    local_namespace.copy_component(key, component.clone().unbind());
+                    local_namespace.copy_component(key, component);
                 } else if let Some(function) = ns.get_function(py, &comp_imported.name) {
-                    local_namespace.copy_function(key, function.clone().unbind());
+                    local_namespace.copy_function(key, function);
                 } else {
                     return Err(PyImportError::new_err(format!(
                         "Cannot import {} from {}",

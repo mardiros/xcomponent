@@ -39,9 +39,9 @@ impl PyCallable {
 #[pyclass(skip_from_py_object)]
 #[derive(Debug)]
 pub struct XTemplate {
-    xdoc: Py<XDocument>,
+    pub xdoc: Py<XDocument>,
     params: Py<PyDict>,
-    defaults: Py<PyDict>,
+    pub defaults: Py<PyDict>,
 }
 
 #[pymethods]
@@ -173,20 +173,14 @@ impl XNamespace {
         Ok(())
     }
 
-    pub fn get_component<'py>(
-        &'py self,
-        py: Python<'py>,
-        name: &'py str,
-    ) -> Option<&'py Bound<'py, XTemplate>> {
-        self.components.get(name).map(|node| node.bind(py))
+    pub fn get_component(&self, py: Python<'_>, name: &str) -> Option<Py<XTemplate>> {
+        self.components
+            .get(name)
+            .map(|component| component.clone_ref(py))
     }
 
-    pub fn get_function<'py>(
-        &'py self,
-        py: Python<'py>,
-        name: &'py str,
-    ) -> Option<&'py Bound<'py, PyCallable>> {
-        self.functions.get(name).map(|node| node.bind(py))
+    pub fn get_function<'py>(&'py self, py: Python<'py>, name: &str) -> Option<Py<PyCallable>> {
+        self.functions.get(name).map(|node| node.clone_ref(py))
     }
 
     pub fn functions(&self) -> &HashMap<String, Py<PyCallable>> {
@@ -198,15 +192,20 @@ impl XNamespace {
         name: &str,
         args: &Bound<'py, PyTuple>,
         kwargs: &Bound<'py, PyDict>,
+        context: &mut RenderContext,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let func = self
-            .functions
-            .get(name)
-            .ok_or_else(|| PyErr::new::<pyo3::exceptions::PyKeyError, _>("Function not found"))?;
-        let res = func.bind(py).call_method("call", (args, kwargs), None);
-        res
-    }
+        let func = self.get_function(py, name).or_else(|| {
+            let builtins = context.get_ns(py, "builtins").ok()?;
+            let builtins = builtins.borrow(py);
+            builtins.get_function(py, name)
+        });
 
+        let func = func.ok_or_else(|| {
+            PyErr::new::<pyo3::exceptions::PyKeyError, _>(format!("Function '{}' not found", name))
+        })?;
+
+        func.bind(py).call_method("call", (args, kwargs), None)
+    }
     pub fn render_node<'py>(
         &self,
         py: Python<'py>,

@@ -166,10 +166,12 @@ class Catalog:
             return decorator
 
     @overload
-    def function(self, name: Function) -> Function: ...
+    def function(self, name: Function, namespace: str | None = None) -> Function: ...
 
     @overload
-    def function(self, name: str) -> Callable[[Function], Function]: ...
+    def function(
+        self, name: str = "", namespace: str | None = None
+    ) -> Callable[[Function], Function]: ...
 
     def function(
         self, name: str | Function = "", namespace: str | None = None

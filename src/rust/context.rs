@@ -325,7 +325,6 @@ impl ToHtml for Literal {
 #[derive(Debug)]
 pub struct RenderContext {
     stack: Vec<HashMap<LiteralKey, Literal>>,
-    ns_stack: Vec<HashMap<LiteralKey, Literal>>,
     namespaces: Py<PyDict>,
 }
 
@@ -335,14 +334,12 @@ impl RenderContext {
     pub fn new(namespaces: Bound<'_, PyDict>) -> PyResult<Self> {
         Ok(Self {
             stack: vec![],
-            ns_stack: vec![],
             namespaces: namespaces.unbind(),
         })
     }
     pub fn shadow<'py>(&self, py: Python<'py>) -> RenderContext {
         let mut shadow_context = Self {
-            stack: self.ns_stack.clone(),
-            ns_stack: self.ns_stack.clone(),
+            stack: vec![],
             namespaces: self.namespaces.clone_ref(py),
         };
         let gblk = LiteralKey::Str("globals".to_string());

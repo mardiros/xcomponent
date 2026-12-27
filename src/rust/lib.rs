@@ -8,12 +8,12 @@ use env_logger;
 
 use pyo3::prelude::*;
 
-mod catalog;
+mod namespace;
 mod context;
 mod expression;
 mod markup;
 
-use crate::catalog::XNamespace;
+use crate::namespace::XNamespace;
 use crate::context::RenderContext;
 use crate::expression::i18n::extract_expr_i18n_messages;
 use crate::markup::markup::PyMarkup;

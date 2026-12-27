@@ -7,7 +7,7 @@ use pyo3::exceptions::{
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
-use crate::catalog::XNamespace;
+use crate::namespace::XNamespace;
 use crate::context::{BuiltinCallable, Literal, LiteralKey, RenderContext, Truthy};
 use crate::expression::ast::model::{AST, ASTPattern};
 use crate::expression::ast::parse::parse;
@@ -319,7 +319,7 @@ fn bind_pattern(
 pub fn eval_ast<'py>(
     py: Python<'py>,
     ast: &'py AST,
-    catalog: &XNamespace,
+    namespace: &XNamespace,
     context: &mut RenderContext,
 ) -> Result<Literal, PyErr> {
     match ast {
@@ -332,13 +332,13 @@ pub fn eval_ast<'py>(
 
             context.push(py, PyDict::new(py))?;
             for expression in expressions {
-                result.push(eval_ast(py, expression, catalog, context)?);
+                result.push(eval_ast(py, expression, namespace, context)?);
             }
             context.pop();
             Ok(Literal::List(result))
         }
         AST::Unary { op, expr } => {
-            let value = eval_ast(py, expr, catalog, context)?;
+            let value = eval_ast(py, expr, namespace, context)?;
             match (op, value) {
                 (UnaryOperator::Not, Literal::Bool(b)) => Ok(Literal::Bool(!b)),
                 (UnaryOperator::Not, Literal::Int(i)) => Ok(Literal::Bool(i == 0)),
@@ -351,7 +351,7 @@ pub fn eval_ast<'py>(
         }
 
         AST::Binary { left, op, right } => {
-            let l = eval_ast(py, left, catalog, context)?;
+            let l = eval_ast(py, left, namespace, context)?;
             match op {
                 Operator::And => {
                     if !l.is_truthy() {
@@ -365,7 +365,7 @@ pub fn eval_ast<'py>(
                 }
                 _ => (),
             }
-            let r = eval_ast(py, right, catalog, context)?;
+            let r = eval_ast(py, right, namespace, context)?;
             match op {
                 Operator::Add => eval_add(l, r),
                 Operator::Sub => eval_sub(l, r),
@@ -400,11 +400,11 @@ pub fn eval_ast<'py>(
                 Some(Literal::Object(v)) => Ok(Literal::Object(v.clone())),
                 Some(Literal::XNode(ref node)) => {
                     debug!("Rendering node from expression with context {:?}", context);
-                    let resp = catalog.render_node(py, node, context);
+                    let resp = namespace.render_node(py, node, context);
                     resp.map(|markup| Literal::Markup(markup))
                 }
                 None => {
-                    let function = catalog.get_function(py, name).or_else(|| {
+                    let function = namespace.get_function(py, name).or_else(|| {
                         let builtins = context.get_ns(py, "builtins").ok()?;
                         let builtins = builtins.borrow(py);
                         builtins.get_function(py, name)
@@ -421,7 +421,7 @@ pub fn eval_ast<'py>(
             }
         }
         AST::FieldAccess(obj, field) => {
-            let base = eval_ast(py, &obj, &catalog, context)?;
+            let base = eval_ast(py, &obj, &namespace, context)?;
             match base {
                 Literal::Dict(map) => {
                     match field.as_str() {
@@ -464,8 +464,8 @@ pub fn eval_ast<'py>(
 
         AST::IndexAccess(obj, index) => {
             // obj[index]
-            let base = eval_ast(py, obj, catalog, context)?;
-            let key = eval_ast(py, index, catalog, context)?;
+            let base = eval_ast(py, obj, namespace, context)?;
+            let key = eval_ast(py, index, namespace, context)?;
             match base {
                 Literal::Dict(map) => {
                     let value = map
@@ -517,16 +517,16 @@ pub fn eval_ast<'py>(
 
         AST::CallAccess { left, args, kwargs } => {
             // left(*args, **kwargs)
-            let base = eval_ast(py, left, catalog, context)?;
+            let base = eval_ast(py, left, namespace, context)?;
 
             let lit_args = args
                 .iter()
-                .map(|arg| eval_ast(py, arg, catalog, context))
+                .map(|arg| eval_ast(py, arg, namespace, context))
                 .collect::<Result<Vec<_>, _>>()?;
 
             let lit_kwargs = kwargs
                 .iter()
-                .map(|(name, arg)| Ok((name.clone(), eval_ast(py, arg, catalog, context)?)))
+                .map(|(name, arg)| Ok((name.clone(), eval_ast(py, arg, namespace, context)?)))
                 .collect::<Result<HashMap<String, Literal>, PyErr>>()?;
             let py_args = PyTuple::new(py, lit_args.iter().map(|v| v.into_py(py)))?;
             let py_kwargs = PyDict::new(py);
@@ -535,7 +535,7 @@ pub fn eval_ast<'py>(
             }
             match base {
                 Literal::Callable(ident) => {
-                    let res = catalog.call(py, ident.as_str(), &py_args, &py_kwargs, context)?;
+                    let res = namespace.call(py, ident.as_str(), &py_args, &py_kwargs, context)?;
                     Literal::downcast(py, res)
                 }
                 Literal::BuiltinCallable(callable) => {
@@ -576,12 +576,12 @@ pub fn eval_ast<'py>(
             then_branch,
             else_branch,
         } => {
-            let is_then = eval_ast(py, condition, catalog, context)?;
+            let is_then = eval_ast(py, condition, namespace, context)?;
             if is_then.is_truthy() {
-                eval_ast(py, then_branch, catalog, context)
+                eval_ast(py, then_branch, namespace, context)
             } else {
                 if let Some(else_) = else_branch {
-                    eval_ast(py, else_, catalog, context)
+                    eval_ast(py, else_, namespace, context)
                 } else {
                     Ok(Literal::Str("".to_string()))
                 }
@@ -589,11 +589,11 @@ pub fn eval_ast<'py>(
         }
 
         AST::MatchStatement { value, arms } => {
-            let value = eval_ast(py, value, catalog, context)?;
+            let value = eval_ast(py, value, namespace, context)?;
 
             for arm in arms {
                 if pattern_matches(&arm.pattern, &value) {
-                    return eval_ast(py, &arm.body, catalog, context);
+                    return eval_ast(py, &arm.body, namespace, context);
                 }
             }
 
@@ -607,14 +607,14 @@ pub fn eval_ast<'py>(
             iterable,
             body,
         } => {
-            let iter_lit = eval_ast(py, iterable, catalog, context)?;
+            let iter_lit = eval_ast(py, iterable, namespace, context)?;
             let mut res = String::new();
 
             let mut eval_item = |value: Literal| -> PyResult<()> {
                 bind_pattern(py, pattern, value, context)?;
 
-                let item = eval_ast(py, body, catalog, context)?;
-                res.push_str(item.to_html(py, catalog, context)?.as_str());
+                let item = eval_ast(py, body, namespace, context)?;
+                res.push_str(item.to_html(py, namespace, context)?.as_str());
 
                 context.pop();
                 Ok(())
@@ -649,7 +649,7 @@ pub fn eval_ast<'py>(
         }
 
         AST::LetStatement { ident, expr } => {
-            let value = eval_ast(py, expr, catalog, context)?;
+            let value = eval_ast(py, expr, namespace, context)?;
             context.insert_current(LiteralKey::Str(ident.clone()), value);
             Ok(Literal::Str("".to_string()))
         }
@@ -659,7 +659,7 @@ pub fn eval_ast<'py>(
 pub fn eval_expression<'py>(
     py: Python<'py>,
     expression: &str,
-    catalog: &XNamespace,
+    namespace: &XNamespace,
     context: &mut RenderContext,
 ) -> Result<Literal, PyErr> {
     info!(
@@ -671,7 +671,7 @@ pub fn eval_expression<'py>(
         ExpressionToken::Noop => Ok(Literal::Str("".to_string())),
         _ => {
             let ast = parse(&[token], 0)?;
-            eval_ast(py, &ast, catalog, context)
+            eval_ast(py, &ast, namespace, context)
         }
     }
 }

@@ -6,7 +6,7 @@ use pyo3::marker::Python;
 use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString, PyTuple};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
-use crate::catalog::XNamespace;
+use crate::namespace::XNamespace;
 use crate::markup::document::XDocument;
 use crate::markup::tokens::{ToHtml, XNode};
 
@@ -254,7 +254,7 @@ impl ToHtml for Literal {
     fn to_html<'py>(
         &self,
         py: Python<'py>,
-        catalog: &XNamespace,
+        namespace: &XNamespace,
         context: &mut RenderContext,
     ) -> PyResult<String> {
         debug!("Rendering Literal {:?}", self);
@@ -281,7 +281,7 @@ impl ToHtml for Literal {
             Literal::List(l) => {
                 let mut out = String::new();
                 for item in l {
-                    out.push_str(item.to_html(py, catalog, context)?.as_str());
+                    out.push_str(item.to_html(py, namespace, context)?.as_str());
                 }
                 Ok(out)
             }
@@ -293,7 +293,7 @@ impl ToHtml for Literal {
                     out.push_str(format!("{}", k).as_str());
                     out.push_str("</dt>");
                     out.push_str("<dt>");
-                    out.push_str(item.to_html(py, catalog, context)?.as_str());
+                    out.push_str(item.to_html(py, namespace, context)?.as_str());
                     out.push_str("</dt>");
                 }
                 out.push_str("</dl>");
@@ -316,7 +316,7 @@ impl ToHtml for Literal {
                     }
                 })
             )),
-            Literal::XNode(n) => catalog.render_node(py, &n, context),
+            Literal::XNode(n) => namespace.render_node(py, &n, context),
         }
     }
 }

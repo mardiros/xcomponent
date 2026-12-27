@@ -119,7 +119,7 @@ class XTemplate:
     defaults: Mapping[str, Any]
 
 class XNamespace:
-    """Catalog of templates en functions."""
+    """Namespace of templates en functions."""
 
     def __init__(self, name: str) -> None: ...
     def add_component(

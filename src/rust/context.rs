@@ -325,6 +325,7 @@ impl ToHtml for Literal {
 #[derive(Debug)]
 pub struct RenderContext {
     stack: Vec<HashMap<LiteralKey, Literal>>,
+    properties: HashMap<LiteralKey, Literal>,
     namespaces: Py<PyDict>,
 }
 
@@ -334,12 +335,14 @@ impl RenderContext {
     pub fn new(namespaces: Bound<'_, PyDict>) -> PyResult<Self> {
         Ok(Self {
             stack: vec![],
+            properties: HashMap::new(),
             namespaces: namespaces.unbind(),
         })
     }
     pub fn shadow<'py>(&self, py: Python<'py>) -> RenderContext {
         let mut shadow_context = Self {
             stack: vec![],
+            properties: self.properties.clone(),
             namespaces: self.namespaces.clone_ref(py),
         };
         let gblk = LiteralKey::Str("globals".to_string());
@@ -377,6 +380,13 @@ impl RenderContext {
                     local_namespace.copy_component(key, component);
                 } else if let Some(function) = ns.get_function(py, &comp_imported.name) {
                     local_namespace.copy_function(key, function);
+                } else if let Some(function) = ns.get_property(py, &comp_imported.name) {
+                    let obj = function
+                        .bind(py)
+                        .call_method("call", ((), PyDict::new(py)), None)?
+                        .unbind();
+                    self.properties
+                        .insert(LiteralKey::Str(key), Literal::Object(PyObj { obj }));
                 } else {
                     return Err(PyImportError::new_err(format!(
                         "Cannot import {} from {}",
@@ -385,7 +395,6 @@ impl RenderContext {
                 }
             }
         }
-
         Ok(local_namespace)
     }
 
@@ -427,6 +436,10 @@ impl RenderContext {
         self.stack.last_mut().unwrap().insert(key, value);
     }
     pub fn get(&self, key: &LiteralKey) -> Option<&Literal> {
-        self.stack.iter().rev().find_map(|scope| scope.get(key))
+        if let Some(value) = self.stack.iter().rev().find_map(|scope| scope.get(key)) {
+            Some(value)
+        } else {
+            self.properties.get(key)
+        }
     }
 }

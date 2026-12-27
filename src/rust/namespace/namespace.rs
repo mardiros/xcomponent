@@ -94,6 +94,7 @@ pub struct XNamespace {
     name: String,
     components: HashMap<String, Py<XTemplate>>,
     functions: HashMap<String, Py<PyCallable>>,
+    properties: HashMap<String, Py<PyCallable>>,
 }
 
 impl XNamespace {
@@ -121,6 +122,11 @@ impl XNamespace {
                 .iter()
                 .map(|(name, function)| (name.clone(), function.clone_ref(py)))
                 .collect(),
+            properties: self
+                .properties
+                .iter()
+                .map(|(name, prop)| (name.clone(), prop.clone_ref(py)))
+                .collect(),
         }
     }
 }
@@ -133,6 +139,7 @@ impl XNamespace {
             name: name.to_owned(),
             components: HashMap::new(),
             functions: HashMap::new(),
+            properties: HashMap::new(),
         }
     }
 
@@ -173,6 +180,20 @@ impl XNamespace {
         Ok(())
     }
 
+    fn add_property<'py>(
+        &mut self,
+        py: Python<'py>,
+        name: String,
+        property: Py<PyAny>,
+    ) -> PyResult<()> {
+        info!("Registering property {}", name);
+        debug!("{:?}", property);
+        let func = PyCallable::new(property);
+        let py_func = Py::new(py, func)?;
+        self.properties.insert(name, py_func);
+        Ok(())
+    }
+
     pub fn get_component(&self, py: Python<'_>, name: &str) -> Option<Py<XTemplate>> {
         self.components
             .get(name)
@@ -183,9 +204,14 @@ impl XNamespace {
         self.functions.get(name).map(|node| node.clone_ref(py))
     }
 
+    pub fn get_property<'py>(&'py self, py: Python<'py>, name: &str) -> Option<Py<PyCallable>> {
+        self.properties.get(name).map(|node| node.clone_ref(py))
+    }
+
     pub fn functions(&self) -> &HashMap<String, Py<PyCallable>> {
         &self.functions
     }
+
     pub fn call<'py>(
         &self,
         py: Python<'py>,

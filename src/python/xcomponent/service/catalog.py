@@ -166,6 +166,46 @@ class Catalog:
             return decorator
 
     @overload
+    def property(self, name: Any, namespace: str | None = None) -> Any: ...
+
+    @overload
+    def property(self, name: str = "", namespace: str | None = None) -> Any: ...
+
+    def property(self, name: str | Any = "", namespace: str | None = None) -> Any:
+        """
+        Decorator to register a property readable from the .
+
+        It can be used as a decorator ( `@catalog.context` )
+
+        :param name: name of the function in case it is the parametrized function
+        :return: the decorated method.
+        """
+        if callable(name):
+            if namespace is None:
+                namespace = name.__module__
+
+            if namespace not in self._namespaces:
+                self._namespaces[namespace] = XNamespace(namespace)
+            ns = self._namespaces[namespace]
+
+            ns.add_property(name.__name__, name)  # type: ignore
+            return name
+
+        def decorator(fn: Function) -> Function:
+
+            nonlocal namespace
+            if namespace is None:
+                namespace = fn.__module__
+            if namespace not in self._namespaces:
+                self._namespaces[namespace] = XNamespace(namespace)
+
+            ns = self._namespaces[namespace]
+            ns.add_property(name or fn.__name__, fn)  # type: ignore
+            return fn
+
+        return decorator
+
+    @overload
     def function(self, name: Function, namespace: str | None = None) -> Function: ...
 
     @overload

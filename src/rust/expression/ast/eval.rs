@@ -404,7 +404,13 @@ pub fn eval_ast<'py>(
                     resp.map(|markup| Literal::Markup(markup))
                 }
                 None => {
-                    if let Some(_) = catalog.functions().get(name) {
+                    let function = catalog.get_function(py, name).or_else(|| {
+                        let builtins = context.get_ns(py, "builtins").ok()?;
+                        let builtins = builtins.borrow(py);
+                        builtins.get_function(py, name)
+                    });
+
+                    if function.is_some() {
                         Ok(Literal::Callable(name.clone()))
                     } else {
                         Err(PyErr::new::<pyo3::exceptions::PyUnboundLocalError, _>(
@@ -529,7 +535,7 @@ pub fn eval_ast<'py>(
             }
             match base {
                 Literal::Callable(ident) => {
-                    let res = catalog.call(py, ident.as_str(), &py_args, &py_kwargs)?;
+                    let res = catalog.call(py, ident.as_str(), &py_args, &py_kwargs, context)?;
                     Literal::downcast(py, res)
                 }
                 Literal::BuiltinCallable(callable) => {

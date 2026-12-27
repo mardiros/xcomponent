@@ -23,7 +23,7 @@ def functions(catalog: Catalog):
 
     @catalog.component
     def FuncCall(a: int, b: int) -> str:
-        return """from builtins import max; <>{max(a, b)}</>"""
+        return """<>{max(a, b)}</>"""
 
     @catalog.component
     def FuncCall2(a: int, b: int) -> str:

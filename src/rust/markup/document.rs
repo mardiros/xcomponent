@@ -5,6 +5,7 @@ use crate::markup::tokens::XNode;
 #[pyclass(from_py_object)]
 #[derive(Debug, Clone)]
 pub struct XDocument {
+    pub namespace: String,
     pub imports: Vec<XImport>,
     pub root: XNode,
 }
@@ -19,6 +20,11 @@ impl XDocument {
     #[getter]
     pub fn root(&self) -> XNode {
         self.root.clone()
+    }
+
+    #[getter]
+    pub fn namespace(&self) -> String {
+        self.namespace.clone()
     }
 }
 

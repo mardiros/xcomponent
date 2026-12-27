@@ -4,7 +4,7 @@ from xcomponent import Catalog, Component
 
 @pytest.fixture()
 def Neq(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Neq(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{not a == b}</>"""
 
@@ -13,7 +13,7 @@ def Neq(catalog: Catalog) -> Component:
 
 @pytest.fixture()
 def Eq(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Eq(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{not a != b}</>"""
 

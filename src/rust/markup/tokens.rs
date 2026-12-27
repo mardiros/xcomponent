@@ -1,15 +1,10 @@
 use std::collections::HashMap;
 
-use pyo3::{
-    IntoPyObjectExt,
-    exceptions::{PyTypeError, PyValueError},
-    prelude::*,
-    types::PyDict,
-};
+use pyo3::{prelude::*, types::PyDict};
 
 use crate::{
     catalog::XNamespace,
-    context::{Literal, LiteralKey, RenderContext},
+    context::{Literal, RenderContext},
     expression::ast::eval::eval_expression,
     markup::{document::XDocument, markup::PyMarkup},
 };
@@ -209,14 +204,16 @@ impl ToHtml for XElement {
     ) -> PyResult<String> {
         let mut result = String::new();
 
-        match catalog.get(py, self.name()) {
+        match catalog.get_component(py, self.name()) {
             Some(py_template) => {
                 debug!("Rendering template {}", py_template);
 
                 let xdoc = py_template.getattr("xdoc")?.extract::<XDocument>()?;
                 let node = py_template.getattr("root")?.extract::<XNode>()?;
                 let node_attrs = py_template.getattr("defaults")?.cast::<PyDict>()?.copy()?;
-                let local_catalog = context.load_imports(py, &xdoc)?;
+                let ns = context.get_ns(py, xdoc.namespace.as_str())?;
+                let ns = ns.borrow(py);
+                let local_catalog = context.load_imports(py, &xdoc, &*ns)?;
 
                 for (name, attrnode) in self.attrs() {
                     let name = match name.as_str() {

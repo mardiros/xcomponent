@@ -91,21 +91,46 @@ impl XTemplate {
 #[pyclass(skip_from_py_object)]
 #[derive(Debug)]
 pub struct XNamespace {
+    name: String,
     components: HashMap<String, Py<XTemplate>>,
     functions: HashMap<String, Py<PyCallable>>,
 }
 
 impl XNamespace {
+    pub fn name(&self) -> &str {
+        self.name.as_str()
+    }
     pub fn copy_component(&mut self, name: String, component: Py<XTemplate>) {
         self.components.insert(name, component);
+    }
+
+    pub fn copy_function(&mut self, name: String, function: Py<PyCallable>) {
+        self.functions.insert(name, function);
+    }
+
+    pub fn clone_ref(&self, py: Python<'_>) -> Self {
+        Self {
+            name: self.name.clone(),
+            components: self
+                .components
+                .iter()
+                .map(|(name, template)| (name.clone(), template.clone_ref(py)))
+                .collect(),
+            functions: self
+                .functions
+                .iter()
+                .map(|(name, function)| (name.clone(), function.clone_ref(py)))
+                .collect(),
+        }
     }
 }
 
 #[pymethods]
 impl XNamespace {
     #[new]
-    pub fn new() -> Self {
+    pub fn new(name: &str) -> Self {
         XNamespace {
+            name: name.to_owned(),
             components: HashMap::new(),
             functions: HashMap::new(),
         }
@@ -119,7 +144,7 @@ impl XNamespace {
         params: Py<PyDict>,
         defaults: Py<PyDict>,
     ) -> PyResult<()> {
-        let xdoc = parse_document(template).map_err(|e| {
+        let xdoc = parse_document(template, self.name()).map_err(|e| {
             pyo3::exceptions::PyValueError::new_err(format!(
                 "Cannot parse component <{}/>:\n    {}",
                 name, e
@@ -148,12 +173,20 @@ impl XNamespace {
         Ok(())
     }
 
-    pub fn get<'py>(
+    pub fn get_component<'py>(
         &'py self,
         py: Python<'py>,
         name: &'py str,
     ) -> Option<&'py Bound<'py, XTemplate>> {
         self.components.get(name).map(|node| node.bind(py))
+    }
+
+    pub fn get_function<'py>(
+        &'py self,
+        py: Python<'py>,
+        name: &'py str,
+    ) -> Option<&'py Bound<'py, PyCallable>> {
+        self.functions.get(name).map(|node| node.bind(py))
     }
 
     pub fn functions(&self) -> &HashMap<String, Py<PyCallable>> {
@@ -189,7 +222,7 @@ impl XNamespace {
         xdoc: &XDocument,
         context: &'py mut RenderContext,
     ) -> PyResult<String> {
-        let local_namespace = context.load_imports(py, &xdoc)?;
+        let local_namespace = context.load_imports(py, &xdoc, self.clone())?;
         xdoc.root.to_html(py, &local_namespace, context)
     }
 
@@ -201,7 +234,7 @@ impl XNamespace {
         namespaces: Bound<'py, PyDict>,
         params: Option<Bound<'py, PyDict>>,
     ) -> PyResult<String> {
-        let xdoc = parse_document(template)?;
+        let xdoc = parse_document(template, self.name())?;
         // let params = if let Some(params) = kwds {
         //     params
         // } else {

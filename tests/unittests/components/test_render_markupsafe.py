@@ -13,7 +13,7 @@ class Product(BaseModel):
 @pytest.fixture()
 def ProductDescription(catalog: Catalog):
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def ProductDescription(product: Product) -> str:
         return """
         <dl>

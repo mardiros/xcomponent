@@ -1,7 +1,6 @@
 """Registry of XComponents."""
 
 import inspect
-from collections import defaultdict
 from collections.abc import Callable
 from functools import wraps
 from typing import Any, overload
@@ -39,8 +38,8 @@ class Catalog:
     """
 
     def __init__(self) -> None:
-        self._namespaces: dict[str, XNamespace] = defaultdict(XNamespace)
-        self._namespaces["builtins"] = XNamespace()
+        self._namespaces: dict[str, XNamespace] = {}
+        self._namespaces["builtins"] = XNamespace("builtins")
 
     def render(self, content: str, **params: Any) -> str:
         """
@@ -56,6 +55,8 @@ class Catalog:
         ns = inspect.getmodule(inspect.stack()[1][0])
         if not ns:
             raise RuntimeError("Can't render from current stack.")
+        if ns.__name__ not in self._namespaces:
+            raise ImportError(f"XNamespace '{ns.__name__}' not found")
         return self._namespaces[ns.__name__].render(content, self._namespaces, params)
 
     def register_component(
@@ -86,6 +87,8 @@ class Catalog:
                 parameters[name] = Any
 
         template = component(**kwargs)
+        if namespace not in self._namespaces:
+            self._namespaces[namespace] = XNamespace(namespace)
         self._namespaces[namespace].add_component(
             component_name,
             template,
@@ -126,12 +129,14 @@ class Catalog:
             if namespace is None:
                 namespace = fn.__module__
 
+            if namespace not in self._namespaces:
+                self._namespaces[namespace] = XNamespace(namespace)
             ns = self._namespaces[namespace]
 
             @wraps(fn)
             def render(*args: Any, **kwargs: Any) -> str:
-                template = ns.get(component_name or fn_name)
-                context = RenderContext()
+                template = ns.get_component(component_name or fn_name)
+                context = RenderContext(self._namespaces)
                 context.push(template.defaults)
                 if args:
                     for i, key in enumerate(template.params.keys()):
@@ -142,7 +147,7 @@ class Catalog:
                 for key, typ in template.params.items():
                     if typ is XNode:
                         kwargs[key] = Markup(
-                            ns.render_node(kwargs[key], RenderContext())
+                            ns.render(kwargs[key], self._namespaces, {})
                         )
 
                 context.push(kwargs)
@@ -162,7 +167,9 @@ class Catalog:
     @overload
     def function(self, name: str) -> Callable[[Function], Function]: ...
 
-    def function(self, name: str | Function = "") -> Function:
+    def function(
+        self, name: str | Function = "", namespace: str | None = None
+    ) -> Function:
         """
         Decorator to register a template with its schema parameters.
 
@@ -173,11 +180,26 @@ class Catalog:
         :return: the decorated method.
         """
         if callable(name):
-            self._catalog.add_function(name.__name__, name)  # type: ignore
+            if namespace is None:
+                namespace = name.__module__
+
+            if namespace not in self._namespaces:
+                self._namespaces[namespace] = XNamespace(namespace)
+            ns = self._namespaces[namespace]
+
+            ns.add_function(name.__name__, name)  # type: ignore
             return name
 
         def decorator(fn: Function) -> Function:
-            self._catalog.add_function(name or fn.__name__, fn)  # type: ignore
+
+            nonlocal namespace
+            if namespace is None:
+                namespace = fn.__module__
+            if namespace not in self._namespaces:
+                self._namespaces[namespace] = XNamespace(namespace)
+
+            ns = self._namespaces[namespace]
+            ns.add_function(name or fn.__name__, fn)  # type: ignore
             return fn
 
         return decorator

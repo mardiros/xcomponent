@@ -167,18 +167,18 @@ def page_catalog(catalog: Catalog):
             id="attrs",
         ),
         pytest.param(
-            "from app import Page2; <Page2 title='yolo'>You only</Page2>",
+            "<Page2 title='yolo'>You only</Page2>",
             '<html><h1 class="xl">yolo</h1><div>You only</div></html>',
             id="children",
         ),
         pytest.param(
-            "from app import Page3; <Page3 title='yolo'>You only</Page3>",
+            "<Page3 title='yolo'>You only</Page3>",
             "<html><head><title>yolo</title></head>"
             '<body><h1 class="xl">yolo</h1><div>You only</div></body></html>',
             id="nested",
         ),
         pytest.param(
-            "from app import Page4; <Page4 title='yolo'>You only</Page4>",
+            "<Page4 title='yolo'>You only</Page4>",
             "<html><head><title>yolo</title></head>"
             '<body><h1 class="xl">yolo</h1><div><aside><menu>'
             '<li><a href="#">Parameters</a></li></menu></aside>'
@@ -196,7 +196,7 @@ def test_namespace(catalog: Catalog, doc: str, expected: str):
     "doc,params,expected",
     [
         pytest.param(
-            "from app import Page5; <Page5 title='yolo'/>",
+            "<Page5 title='yolo'/>",
             {"globals": {"apps": [App(name="foo"), App(name="bar")]}},
             '<html><head><title>yolo</title></head><body><h1 class="xl">yolo</h1>'
             '<div><aside><menu><li><a href="#">Parameters</a></li></menu></aside>'
@@ -204,7 +204,7 @@ def test_namespace(catalog: Catalog, doc: str, expected: str):
             id="override-local-name",
         ),
         pytest.param(
-            "from app import Page6; <Page6 title='yolo'/>",
+            "<Page6 title='yolo'/>",
             {"globals": {"apps": [App(name="foo"), App(name="bar")]}},
             '<html><head><title>yolo</title></head><body><h1 class="xl">yolo</h1>'
             '<div><aside><menu><li><a href="#">Parameters</a></li></menu></aside>'

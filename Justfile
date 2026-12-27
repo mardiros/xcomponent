@@ -1,6 +1,6 @@
 default_testsuite:='tests/unittests'
 
-export RUST_LOG := "xcore=debug"
+export RUST_LOG := "xcore=warn"
 export RUST_BACKTRACE := "1"
 
 develop:

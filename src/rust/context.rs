@@ -6,7 +6,7 @@ use pyo3::marker::Python;
 use pyo3::types::{PyDict, PyInt, PyList, PyNone, PyString, PyTuple};
 use pyo3::{BoundObject, IntoPyObjectExt, prelude::*};
 
-use crate::catalog::{XNamespace, XTemplate};
+use crate::catalog::XNamespace;
 use crate::markup::document::XDocument;
 use crate::markup::tokens::{ToHtml, XNode};
 
@@ -351,45 +351,44 @@ impl RenderContext {
         }
         shadow_context
     }
-    pub fn load_imports<'py>(&mut self, py: Python<'py>, xdoc: &XDocument) -> PyResult<XNamespace> {
-        let mut local_namespace = XNamespace::new();
+    pub fn load_imports<'py>(
+        &mut self,
+        py: Python<'py>,
+        xdoc: &XDocument,
+        namespace: &XNamespace,
+    ) -> PyResult<XNamespace> {
+        let mut local_namespace = namespace.clone_ref(py);
+        let namespaces = self.namespaces.bind(py);
 
-        {
-            let namespaces = self.namespaces.bind(py);
+        for import in &xdoc.imports {
+            let namespace = namespaces
+                .get_item(import.namespace.as_str())?
+                .ok_or_else(|| {
+                    PyImportError::new_err(format!("No xmodule named '{}'", import.namespace))
+                })?;
 
-            for import in &xdoc.imports {
-                let namespace =
-                    namespaces
-                        .get_item(import.namespace.as_str())?
-                        .ok_or_else(|| {
-                            PyImportError::new_err(format!(
-                                "No xmodule named '{}'",
-                                import.namespace
-                            ))
-                        })?;
+            let ns: PyRef<'_, XNamespace> = namespace.extract()?;
 
-                let ns: PyRef<'_, XNamespace> = namespace.extract()?;
+            for comp_imported in &import.components {
+                let key = comp_imported
+                    .alias
+                    .as_deref()
+                    .unwrap_or(&comp_imported.name)
+                    .to_string();
 
-                for comp_imported in &import.components {
-                    let comp = ns.get(py, &comp_imported.name);
-
-                    let c = comp.ok_or_else(|| {
-                        PyImportError::new_err(format!(
-                            "Cannot import {} from {}",
-                            comp_imported.name, import.namespace
-                        ))
-                    })?;
-
-                    let key = comp_imported
-                        .alias
-                        .as_deref()
-                        .unwrap_or(&comp_imported.name)
-                        .to_string();
-
-                    local_namespace.copy_component(key, c.clone().unbind());
+                if let Some(component) = ns.get_component(py, &comp_imported.name) {
+                    local_namespace.copy_component(key, component.clone().unbind());
+                } else if let Some(function) = ns.get_function(py, &comp_imported.name) {
+                    local_namespace.copy_function(key, function.clone().unbind());
+                } else {
+                    return Err(PyImportError::new_err(format!(
+                        "Cannot import {} from {}",
+                        comp_imported.name, import.namespace
+                    )));
                 }
             }
         }
+
         Ok(local_namespace)
     }
 
@@ -408,6 +407,16 @@ impl RenderContext {
     pub fn pop(&mut self) {
         self.stack.pop();
         debug!("stack popped {:?}", self.stack);
+    }
+
+    pub fn get_ns<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Py<XNamespace>> {
+        let namespaces = self.namespaces.bind(py);
+
+        let namespace = namespaces
+            .get_item(name)?
+            .ok_or_else(|| PyImportError::new_err(format!("No xmodule named '{}'", name)))?;
+
+        Ok(namespace.extract()?)
     }
 }
 

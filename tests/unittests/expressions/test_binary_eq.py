@@ -7,7 +7,7 @@ from xcomponent import Catalog, Component
 
 @pytest.fixture
 def Eq(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Eq(a: int | bool | str, b: int | bool | str | UUID) -> str:
         return """<>{a == b}</>"""
 
@@ -16,7 +16,7 @@ def Eq(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def Neq(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Neq(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a != b}</>"""
 
@@ -25,7 +25,7 @@ def Neq(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def Gt(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Gt(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a > b}</>"""
 
@@ -34,7 +34,7 @@ def Gt(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def Lt(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Lt(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a < b}</>"""
 
@@ -43,7 +43,7 @@ def Lt(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def Gte(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Gte(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a >= b}</>"""
 
@@ -52,7 +52,7 @@ def Gte(catalog: Catalog) -> Component:
 
 @pytest.fixture
 def Lte(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Lte(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a <= b}</>"""
 

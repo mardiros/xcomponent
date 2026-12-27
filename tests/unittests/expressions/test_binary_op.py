@@ -13,7 +13,7 @@ class Person:
 
 @pytest.fixture(autouse=True)
 def AddOp(catalog: Catalog):
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def AddOp(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a + b}</>"""
 
@@ -22,7 +22,7 @@ def AddOp(catalog: Catalog):
 
 @pytest.fixture(autouse=True)
 def HelloWorld(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def HelloWorld(person: Person | None) -> str:
         return """
         <>Hello { if (person and person.name) <>{person.name}</> else <>World</> }!</>
@@ -33,7 +33,7 @@ def HelloWorld(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def LazyOr(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def LazyOr(person: Person | None, person2: Person | None) -> str:
         return """
         <>Hello { person and person.name or person2.name }!</>
@@ -44,7 +44,7 @@ def LazyOr(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def Button(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Button(
         children: XNode,
         type: Literal["submit", "button", "reset"] = "submit",
@@ -70,7 +70,7 @@ def Button(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def ExprAttr(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def ExprAttr(id: str) -> str:
         return """<Button id={id} name={id + "-btn"} hx-target={'#' + id}>X</Button>"""
 
@@ -79,7 +79,7 @@ def ExprAttr(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def SubOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def SubOp(a: int | bool | str, b: int | bool) -> str:
         return """<>{a - b}</>"""
 
@@ -88,7 +88,7 @@ def SubOp(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def MulOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def MulOp(a: int | bool | str, b: int | bool) -> str:
         return """<>{a * b}</>"""
 
@@ -97,7 +97,7 @@ def MulOp(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def DivOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DivOp(a: int | bool | str, b: int | bool | str) -> str:
         return """<>{a / b}</>"""
 
@@ -106,7 +106,7 @@ def DivOp(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def AddMany(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def AddMany(a: int | bool | str, b: int | bool | str, c: int | bool | str) -> str:
         return """<>{a + b + c}</>"""
 
@@ -115,7 +115,7 @@ def AddMany(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def ComponsedOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def ComponsedOp(a: int, b: int, c: int) -> str:
         return """<>{(a + b) * c}</>"""
 
@@ -124,7 +124,7 @@ def ComponsedOp(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def ComponsedOp2(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def ComponsedOp2(a: int, b: int, c: int) -> str:
         return """<>{c * (a + b) }</>"""
 
@@ -133,7 +133,7 @@ def ComponsedOp2(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def PriorityOp(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def PriorityOp(a: int, b: int, c: int) -> str:
         return """<>{a + b*c}</>"""
 
@@ -142,7 +142,7 @@ def PriorityOp(catalog: Catalog) -> Component:
 
 @pytest.fixture(autouse=True)
 def PriorityOp2(catalog: Catalog) -> Component:
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def PriorityOp2(a: int, b: int, c: int) -> str:
         return """<>{a*b + c}</>"""
 

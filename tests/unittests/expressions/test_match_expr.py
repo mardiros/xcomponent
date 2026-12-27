@@ -7,23 +7,23 @@ from xcomponent import Catalog, Component
 @pytest.fixture()
 def MatchStmt(catalog: Catalog) -> Component:
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Haha():
         return "<p>Ha ha!</p>"
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def EasterEgg():
         return "<p>Founded!</p>"
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def TrustMe():
         return "<p>Boolean are fine!</p>"
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def Forbidden():
         return "<p>Forbiden</p>"
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def MatchStmt(role: str | int) -> str:
         return """
             <>

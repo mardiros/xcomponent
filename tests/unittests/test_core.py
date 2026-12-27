@@ -10,9 +10,9 @@ def Modulo(x: int, y: int) -> str:
 
 
 def test_component():
-    catalog = XNamespace()
-    catalog.add_component("H1", H1(""), {"text": str}, {}, {})
-    template = catalog.get("H1")
+    catalog = XNamespace("foo")
+    catalog.add_component("H1", H1(""), {"text": str}, {})
+    template = catalog.get_component("H1")
     assert template.xdoc.root.unwrap() == XElement(
         name="h1",
         attrs={"class": XNode.Text(XText("5xl"))},
@@ -22,15 +22,18 @@ def test_component():
     )
     assert template.params == {"text": str}
 
-    assert catalog.render("<H1 text='Hello'/>") == '<h1 class="5xl">Hello</h1>'
+    assert (
+        catalog.render("<H1 text='Hello'/>", {"foo": catalog}, {})
+        == '<h1 class="5xl">Hello</h1>'
+    )
 
 
 def test_function():
-    catalog = XNamespace()
+    catalog = XNamespace("foo")
 
     def modulo(x: int, y: int) -> int:
         return x % y
 
     catalog.add_function("mod", modulo)
-    catalog.add_component("Modulo", Modulo(1, 1), {"x": int, "y": int}, {}, {})
-    assert catalog.render("<Modulo x={7} y={3} />") == "1"
+    catalog.add_component("Modulo", Modulo(1, 1), {"x": int, "y": int}, {})
+    assert catalog.render("<Modulo x={7} y={3} />", {"foo": catalog}, {}) == "1"

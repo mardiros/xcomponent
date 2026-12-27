@@ -6,7 +6,7 @@ from xcomponent.xcore import parse_document
 
 @pytest.fixture
 def markup(raw: str):
-    return parse_document(f"<>{raw}</>").root
+    return parse_document(f"<>{raw}</>", "ns").root
 
 
 empty_comment: list[str] = []

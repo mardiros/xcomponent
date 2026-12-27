@@ -69,9 +69,7 @@ fn parse_node(pair: Pair<Rule>) -> Option<XNode> {
         Rule::self_closing_element => {
             debug!("Pushing self_closing_element");
             match parse_open_tag(pair) {
-                (name, attrs) => {
-                    Some(XNode::Element(XElement::new(name, attrs, Vec::new())))
-                }
+                (name, attrs) => Some(XNode::Element(XElement::new(name, attrs, Vec::new()))),
             }
         }
         Rule::doctype => {
@@ -180,7 +178,7 @@ fn parse_import_item(pair: Pair<Rule>) -> XImportItem {
 }
 
 #[pyfunction]
-pub fn parse_document(raw: &str) -> PyResult<XDocument> {
+pub fn parse_document(raw: &str, namespace: &str) -> PyResult<XDocument> {
     let raw = raw.trim();
 
     info!("Parsing document {}...", &raw[..min(raw.len(), 24)]);
@@ -214,7 +212,11 @@ pub fn parse_document(raw: &str) -> PyResult<XDocument> {
         )
     })?;
 
-    let document = XDocument { imports, root };
+    let document = XDocument {
+        imports,
+        root,
+        namespace: namespace.to_owned(),
+    };
 
     debug!("Document parsed {:?}", document);
 

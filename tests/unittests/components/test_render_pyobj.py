@@ -8,7 +8,7 @@ class MyStr(str): ...
 @pytest.fixture()
 def DummyStrNode(catalog: Catalog):
 
-    @catalog.component
+    @catalog.component(namespace="tests.unittests.conftest")
     def DummyStrNode(identifier: MyStr) -> str:
         return """
         <>{identifier}</>

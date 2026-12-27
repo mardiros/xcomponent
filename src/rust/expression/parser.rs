@@ -287,7 +287,9 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             debug!("Pushing component");
             let raw = pair.as_str();
             debug!("Pushing component {}", raw);
-            parse_document(raw)
+            // error!("FIXMEFIXMEFIXMEFIXMEFIXMEFIXMEFIXME");
+            // we should have a parse component instead, import are on top of a xdoc.
+            parse_document(raw, "FIXME")
                 .map(|n| ExpressionToken::XNode(n.root))
                 .map_err(|e| format!("Syntax error: {}", e))
         }

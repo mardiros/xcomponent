@@ -153,7 +153,7 @@ def extract_xcomponent(
     for tok, value, (lineno, _), _, _ in tokens:
         if tok == STRING:
             try:
-                markup = parse_document(f"<>{value}</>").root
+                markup = parse_document(f"<>{value}</>", "main").root
             except ValueError:
                 # should log something here
                 continue

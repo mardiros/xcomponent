@@ -177,6 +177,35 @@ fn parse_import_item(pair: Pair<Rule>) -> XImportItem {
     XImportItem { name, alias }
 }
 
+pub fn parse_xnode(raw: &str) -> PyResult<XNode> {
+    let raw = raw.trim();
+
+    info!("Parsing node {}...", &raw[..min(raw.len(), 24)]);
+    debug!("{}", raw);
+
+    let mut pairs = XParser::parse(Rule::node, raw)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid Markup: {}", e)))?;
+
+    let pair = pairs
+        .next()
+        .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("Expected a XNode"))?;
+
+    let root = match pair.as_rule() {
+        Rule::fragment | Rule::self_closing_element | Rule::normal_element => parse_node(pair),
+        _ => unreachable!("Unexpected rule: {:?}", pair.as_rule()),
+    };
+
+    let root = root.ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(
+            "Expected one node, use <></> to represent an empty node",
+        )
+    })?;
+
+    debug!("Node parsed {:?}", root);
+
+    Ok(root)
+}
+
 #[pyfunction]
 pub fn parse_document(raw: &str, namespace: &str) -> PyResult<XDocument> {
     let raw = raw.trim();

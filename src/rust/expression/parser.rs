@@ -7,7 +7,7 @@ use pyo3::PyErr;
 use pyo3::exceptions::PySyntaxError;
 
 use crate::expression::tokens::{ExpressionToken, ForPattern, MatchArm, Pattern};
-use crate::markup::parser::parse_document;
+use crate::markup::parser::parse_xnode;
 
 use super::tokens::{PostfixOp, UnaryOperator};
 
@@ -287,10 +287,8 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             debug!("Pushing component");
             let raw = pair.as_str();
             debug!("Pushing component {}", raw);
-            // error!("FIXMEFIXMEFIXMEFIXMEFIXMEFIXMEFIXME");
-            // we should have a parse component instead, import are on top of a xdoc.
-            parse_document(raw, "FIXME")
-                .map(|n| ExpressionToken::XNode(n.root))
+            parse_xnode(raw)
+                .map(|n| ExpressionToken::XNode(n))
                 .map_err(|e| format!("Syntax error: {}", e))
         }
         Rule::comment => {

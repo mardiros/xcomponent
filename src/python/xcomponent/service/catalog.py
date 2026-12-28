@@ -25,10 +25,16 @@ Then the callable has to be decorated with the [@catalog.component](#xcomponent.
 
 Function = Callable[..., Any]
 """
-A component is a function that takes parameters which are the component parameters,
-and always return a string, which is the template.
+A function is a python function will be available in the template.
 
-Then the callable has to be decorated with the [@catalog.component](#xcomponent.Catalog.component)
+Then the callable has to be decorated with the [@catalog.function](#xcomponent.Catalog.function)
+"""
+
+Property = Callable[..., Any]
+"""
+A property is a function that return a value which will be used as a read-only value.
+
+Then the callable has to be decorated with the [@catalog.property](#xcomponent.Catalog.property)
 """
 
 
@@ -172,12 +178,12 @@ class Catalog:
             return decorator
 
     @overload
-    def property(self, name: Any, namespace: str | None = None) -> Any: ...
+    def property(self, name: Property, namespace: str | None = None) -> Property: ...
 
     @overload
-    def property(self, name: str = "", namespace: str | None = None) -> Any: ...
+    def property(self, name: str = "", namespace: str | None = None) -> Property: ...
 
-    def property(self, name: str | Any = "", namespace: str | None = None) -> Any:
+    def property(self, name: str | Property = "", namespace: str | None = None) -> Property:
         """
         Decorator to register a property readable from the .
 

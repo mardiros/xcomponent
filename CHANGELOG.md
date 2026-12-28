@@ -1,3 +1,7 @@
+## 0.16.1  -  2026-12-28
+
+* Add a namespace args to the catalog.render function to spefify the rendering namespace. 
+
 ## 0.16.0  -  2026-12-27
 
 * New API has been designed to replace NSElement

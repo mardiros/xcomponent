@@ -41,23 +41,29 @@ class Catalog:
         self._namespaces: dict[str, XNamespace] = {}
         self.load_builtins()
 
-    def render(self, content: str, **params: Any) -> str:
+    def render(
+        self, content: str, /, *, namespace: str | None = None, **params: Any
+    ) -> str:
         """
         Render the given markup.
 
         :param content: The markup to render
+        :param namespace: The default namespace to use while rendering, i.e.
+            where the components not imported in the content lives.
         :param params: rendering context.
             the special key "globals" of the rendering context is passed
             to all children during the rendering, other variable requires
             a "props drilling".
         :return: the rendered template.
         """
-        ns = inspect.getmodule(inspect.stack()[1][0])
-        if not ns:
-            raise RuntimeError("Can't render from current stack.")
-        if ns.__name__ not in self._namespaces:
-            raise ImportError(f"XNamespace '{ns.__name__}' not found")
-        return self._namespaces[ns.__name__].render(content, self._namespaces, params)
+        if not namespace:
+            ns = inspect.getmodule(inspect.stack()[1][0])
+            if not ns:
+                raise RuntimeError("Can't render from current stack.")
+            namespace = ns.__name__
+        if namespace not in self._namespaces:
+            raise ImportError(f"XNamespace '{namespace}' not found")
+        return self._namespaces[namespace].render(content, self._namespaces, params)
 
     def register_component(
         self,

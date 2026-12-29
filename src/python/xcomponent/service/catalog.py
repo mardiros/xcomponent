@@ -183,7 +183,9 @@ class Catalog:
     @overload
     def property(self, name: str = "", namespace: str | None = None) -> Property: ...
 
-    def property(self, name: str | Property = "", namespace: str | None = None) -> Property:
+    def property(
+        self, name: str | Property = "", namespace: str | None = None
+    ) -> Property:
         """
         Decorator to register a property readable from the .
 

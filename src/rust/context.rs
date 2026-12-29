@@ -332,7 +332,9 @@ pub struct RenderContext {
 
 impl RenderContext {
     pub fn set_override_properties(&mut self, context: &HashMap<LiteralKey, Literal>) {
+        info!("Initilize properties from context");
         for (key, value) in context.iter() {
+            debug!("Initialize property {} with {:?}", key, value);
             self.override_properties.insert(key.clone(), value.clone());
         }
     }
@@ -393,9 +395,12 @@ impl RenderContext {
                     local_namespace.copy_function(key, function);
                 } else if let Some(function) = ns.get_property(py, &comp_imported.name) {
                     let ns_key = format!("{}.{}", import.namespace, key);
+                    debug!("Loading property {}", ns_key);
                     if let Some(value) = self.override_properties.get(&LiteralKey::Str(ns_key)) {
+                        debug!("Property found from initial context");
                         self.properties.insert(LiteralKey::Str(key), value.clone());
                     } else {
+                        debug!("Property initialized with default value");
                         let obj = function
                             .bind(py)
                             .call_method("call", ((), PyDict::new(py)), None)?

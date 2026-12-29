@@ -50,7 +50,7 @@ lf:
     uv run pytest --lf -svvv
 
 wip:
-    uv run pytest -m wip -svvv
+    RUST_LOG=xcore=debug uv run pytest -m wip -sv
 
 fmt:
     cargo fmt

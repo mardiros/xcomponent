@@ -67,7 +67,7 @@ release major_minor_patch: && changelog
     uv sync
 
 changelog:
-    uv run python scripts/write_changelog.py
+    uv run python scripts/write_changelog.py $(uv version --short --no-color)
     cat CHANGELOG.md >> CHANGELOG.md.new
     rm CHANGELOG.md
     mv CHANGELOG.md.new CHANGELOG.md

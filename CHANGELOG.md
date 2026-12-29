@@ -1,3 +1,8 @@
+## 0.16.2  -  2026-12-29
+
+* Set a type Property for properties.
+* Add debug message for properties.
+
 ## 0.16.1  -  2026-12-28
 
 * Add a namespace args to the catalog.render function to spefify the rendering namespace. 

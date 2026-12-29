@@ -1,12 +1,9 @@
 import datetime
+import sys
 
-import xcomponent
+__version__ = sys.argv[1]
 
-__version__ = xcomponent.__version__
-
-header = (
-    f"## {__version__}  - " f" {datetime.datetime.now().date().isoformat()}"
-)
+header = f"## {__version__}  -  {datetime.datetime.now().date().isoformat()}"
 with open("CHANGELOG.md.new", "w") as changelog:
     changelog.write(header)
     changelog.write("\n")

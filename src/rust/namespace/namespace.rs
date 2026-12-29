@@ -263,7 +263,7 @@ impl XNamespace {
         let xdoc = parse_document(template, self.name())?;
         let mut context = RenderContext::new(namespaces)?;
         let params = params.unwrap_or(PyDict::new(py));
-        let props = params.call_method1("pop", ("context", py.None()))?;
+        let props = params.call_method1("pop", ("properties", py.None()))?;
 
         if let Literal::Dict(d) = Literal::downcast(py, props)? {
             debug!("properties override found from params {:?}", d);

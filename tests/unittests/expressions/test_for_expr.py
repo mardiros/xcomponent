@@ -225,7 +225,7 @@ def ForEnumDictItemsDestructured(catalog: Catalog) -> Component:
     ],
 )
 def test_for(catalog: Catalog, template: str, lst: list[str], expected: str):
-    assert catalog.render(template, lst=lst) == expected
+    assert catalog.render(template, {"lst": lst}) == expected
 
 
 @pytest.mark.parametrize(
@@ -258,4 +258,6 @@ def test_for(catalog: Catalog, template: str, lst: list[str], expected: str):
     ],
 )
 def test_for_dict(catalog: Catalog, template: str, lst: list[str], expected: str):
-    assert set(catalog.render(template, lst=lst).split("|")) == set(expected.split("|"))
+    assert set(catalog.render(template, {"lst": lst}).split("|")) == set(
+        expected.split("|")
+    )

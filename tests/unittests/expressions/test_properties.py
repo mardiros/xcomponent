@@ -79,7 +79,7 @@ def test_context_override(catalog: Catalog):
 @pytest.mark.parametrize("kwargs", [{}, {"context": {}}])
 def test_context_no_default_raises(catalog: Catalog, kwargs: dict[str, str]):
     with pytest.raises(NotImplementedError):
-        catalog.render("""<Page2/>""", **kwargs)
+        catalog.render("""<Page2/>""", params=kwargs)
 
 
 def test_context_no_default(catalog: Catalog):

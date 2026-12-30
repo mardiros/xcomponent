@@ -136,7 +136,11 @@ class XNamespace:
     def render_node(self, node: XNode, params: RenderContext) -> str: ...
     def render_doc(self, xdoc: XDocument, params: RenderContext) -> str: ...
     def render(
-        self, template: str, namespaces: dict[str, XNamespace], params: dict[str, Any]
+        self,
+        template: str,
+        namespaces: Mapping[str, XNamespace],
+        params: Mapping[str, Any] | None = None,
+        properties: Mapping[str, Any] | None = None,
     ) -> str: ...
 
 class RenderContext:

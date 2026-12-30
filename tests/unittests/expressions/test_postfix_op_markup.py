@@ -32,12 +32,14 @@ def DropDownWidgetOption(catalog: Catalog):
 def test_render_dropdown(catalog: Catalog):
     rendered = catalog.render(
         "<DropDownWidgetOption id={id} opt={opt} value={value} />",
-        id="foo",
-        opt={
-            "value": "1",
-            "text": "foo",
+        params={
+            "id": "foo",
+            "opt": {
+                "value": "1",
+                "text": "foo",
+            },
+            "value": "2",
         },
-        value="2",
     )
     assert (
         # hashmap are not ordered in rust

@@ -1,7 +1,7 @@
 """Registry of XComponents."""
 
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import wraps
 from typing import Any, overload
 
@@ -48,7 +48,13 @@ class Catalog:
         self.load_builtins()
 
     def render(
-        self, content: str, /, *, namespace: str | None = None, **params: Any
+        self,
+        content: str,
+        /,
+        params: Any | None = None,
+        *,
+        namespace: str | None = None,
+        properties: Mapping[str, Any] | None = None,
     ) -> str:
         """
         Render the given markup.
@@ -68,8 +74,13 @@ class Catalog:
                 raise RuntimeError("Can't render from current stack.")
             namespace = ns.__name__
         if namespace not in self._namespaces:
-            raise ImportError(f"XNamespace '{namespace}' not found")
-        return self._namespaces[namespace].render(content, self._namespaces, params)
+            namespace = "builtins"
+        return self._namespaces[namespace].render(
+            content,
+            self._namespaces,
+            params,
+            properties,
+        )
 
     def register_component(
         self,
@@ -163,7 +174,7 @@ class Catalog:
                 for key, typ in template.params.items():
                     if typ is XNode:
                         kwargs[key] = Markup(
-                            ns.render(kwargs[key], self._namespaces, {})
+                            ns.render(kwargs[key], self._namespaces, {}, {})
                         )
 
                 context.push(kwargs)

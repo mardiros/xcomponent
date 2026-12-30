@@ -24,7 +24,7 @@ def globals() -> Mapping[str, str]:
 def soup_rendered(
     catalog: Catalog, template_string: str, globals: Mapping[str, str]
 ) -> Iterator[PageElement]:
-    rendered = catalog.render(template_string.strip(), globals=globals)
+    rendered = catalog.render(template_string.strip(), {"globals": globals})
     soup = BeautifulSoup(rendered, "html.parser")
     try:
         yield next(soup.children)

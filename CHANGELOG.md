@@ -1,3 +1,8 @@
+## 0.16.3  -  2026-12-30
+
+* Override properties values from the rendering context is now made using a propeties kwargs. 
+* Properties values are removed from the context.render context stack.
+
 ## 0.16.2  -  2026-12-29
 
 * Set a type Property for properties.

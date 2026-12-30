@@ -603,12 +603,12 @@ from app import theme;
 ```
 
 Properties can also be overridden for a specific render operation by passing a 
-`context` dictionary to `catalog.render()`:
+`properties` dictionary to `catalog.render()`:
 
 ```python
 catalog.render(
     "<Page/>",
-    context={"app.theme": "dark"},
+    properties={"app.theme": "dark"},
 )
 ```
 

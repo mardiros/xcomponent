@@ -249,17 +249,6 @@ impl XNamespace {
         context: &'py mut RenderContext,
     ) -> PyResult<String> {
         let local_namespace = context.load_imports(py, xdoc, self)?;
-
-        let initial_context = match context.get(&LiteralKey::Str("context".to_owned())) {
-            Some(Literal::Dict(d)) => Some(d.clone()),
-            Some(_) => return Err(PyTypeError::new_err("context must be a dict")),
-            None => None,
-        };
-
-        if let Some(initial_context) = initial_context {
-            context.set_override_properties(&initial_context);
-        }
-
         xdoc.root.to_html(py, &local_namespace, context)
     }
 
@@ -272,13 +261,15 @@ impl XNamespace {
         params: Option<Bound<'py, PyDict>>,
     ) -> PyResult<String> {
         let xdoc = parse_document(template, self.name())?;
-        // let params = if let Some(params) = kwds {
-        //     params
-        // } else {
-        //     PyDict::new(py)
-        // };
         let mut context = RenderContext::new(namespaces)?;
-        context.push(py, params.unwrap_or(PyDict::new(py)))?;
+        let params = params.unwrap_or(PyDict::new(py));
+        let props = params.call_method1("pop", ("properties", py.None()))?;
+
+        if let Literal::Dict(d) = Literal::downcast(py, props)? {
+            debug!("properties override found from params {:?}", d);
+            context.set_override_properties(&d);
+        };
+        context.push(py, params)?;
 
         self.render_doc(py, &xdoc, &mut context)
     }

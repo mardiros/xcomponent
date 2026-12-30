@@ -32,7 +32,7 @@ def test_render_globals(catalog: Catalog):
     assert (
         catalog.render(
             '<SidebarItem title="settings" route_name="account-settings"/>',
-            globals={"request": Request()},
+            {"globals": {"request": Request()}},
         )
         == '<li><a href="/account-settings?foo=bar">settings</a></li>'
     )
@@ -41,7 +41,7 @@ def test_render_globals(catalog: Catalog):
 def test_render_globals_nested(catalog: Catalog):
     assert catalog.render(
         "<Sidebar/>",
-        globals={"request": Request()},
+        {"globals": {"request": Request()}},
     ) == (
         '<ul><li><a href="/home?foo=bar">home</a></li>'
         '<li><a href="/account-settings?foo=bar">settings</a></li></ul>'

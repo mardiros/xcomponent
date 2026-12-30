@@ -15,7 +15,7 @@ def HelloWorld(catalog: Catalog):
 
 def test_render_nested_dict(catalog: Catalog):
     assert (
-        catalog.render("<HelloWorld person={person} />", person={"nick": ""})
+        catalog.render("<HelloWorld person={person} />", {"person": {"nick": ""}})
         == "Hello World"
     )
 

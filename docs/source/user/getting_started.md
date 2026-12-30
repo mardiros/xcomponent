@@ -214,7 +214,7 @@ def HtmlHead(globals: Any) -> str:
     """
 
 @catalog.component()
-def HelloWebPage(globals: Any) -> str:
+def HelloWebPage() -> str:
     return """
       <Layout head={<HtmlHead />}>
           <h1>Hello, world!</h1>
@@ -231,10 +231,7 @@ assert HelloWebPage(globals={"title": "my title", "description": ""}) == (
 The description is passed as an empty string and is mandatory.
 The access to `globals.description` will raise a KeyError if it is not present.
 
-XComponent is still in its early stages and should offer solutions for this.
-A good alternative would be to use **a type with dataclasses or pydantic for the
-globals**, ensuring all declared fields have an appropriate default value and
-proper documentation.
+Additionally, XComponent offers a feature called "properties", which is detailed later in the documentation and is considered a better design.
 
 ### Using scripts and style
 
@@ -532,9 +529,9 @@ Example:
 
 ### Namespaces and imports
 
-XComponent organizes components and functions into **namespaces**. 
-A namespace acts as a module that groups related components and functions, 
-making them reusable across templates. To use them, explicitly import the symbols 
+XComponent organizes components and functions into **namespaces**.
+A namespace acts as a module that groups related components and functions,
+making them reusable across templates. To use them, explicitly import the symbols
 you need with `from ... import ...`.
 You can also use aliases to give imported symbols a different name. For example:
 
@@ -564,7 +561,7 @@ def Page():
     return """
         from components.layout import Layout;
         from components.ui import Button, Card as UiCard;
-        
+
         <Layout>
             <Button>Click me</Button>
             <UiCard>My card</UiCard>
@@ -572,10 +569,10 @@ def Page():
     """
 ```
 
-XComponent also provides a `builtins` namespace containing built-in components and 
+XComponent also provides a `builtins` namespace containing built-in components and
 functions that are available without explicit imports.
 
-This keeps templates concise while allowing application-specific components 
+This keeps templates concise while allowing application-specific components
 to remain organized in their own namespaces.
 
 ### Properties
@@ -597,12 +594,10 @@ Import and use it in a component just like any other symbol:
 ```html
 from app import theme;
 
-<div class={theme}>
-    Hello!
-</div>
+<div class="{theme}">Hello!</div>
 ```
 
-Properties can also be overridden for a specific render operation by passing a 
+Properties can also be overridden for a specific render operation by passing a
 `properties` dictionary to `catalog.render()`:
 
 ```python
@@ -621,11 +616,10 @@ values without interfering with one another.
 This makes properties useful for application-wide configuration, themes, localization,
 and request-specific data.
 
-
 ### I18n support
 
-XComponent supports i18n using babel, babel helpers has to be registered
-in the `globals` special context to be available everywhere.
+XComponent supports i18n using babel, babel helpers can be registered
+using a property.
 
 XComponent provide a babel extractor to generate a .pot files from the
 templates.

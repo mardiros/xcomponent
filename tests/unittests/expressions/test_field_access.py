@@ -60,7 +60,7 @@ def test_render_property(Article: Component):
 def test_render_nested_property(catalog: Catalog):
     assert catalog.render(
         "<Page head={<HtmlHead title={globals.dummy.title}/>}/>",
-        globals={"dummy": DummyObject()},
+        {"globals": {"dummy": DummyObject()}},
     ) == (
         "<html><head><title>a dummy title</title></head>"
         "<body><div>Dummy</div></body></html>"

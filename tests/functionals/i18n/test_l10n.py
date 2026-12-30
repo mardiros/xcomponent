@@ -117,7 +117,7 @@ def ns_catalog(catalogs: dict[str, Catalog]) -> Catalog:
     ],
 )
 def test_localize(catalog: Catalog, msg: str, globals: dict[str, Callable[..., str]]):
-    assert catalog.render(msg, globals=globals) == "Le chien fénéant"
+    assert catalog.render(msg, {"globals": globals}) == "Le chien fénéant"
 
 
 @pytest.mark.parametrize(
@@ -129,7 +129,7 @@ def test_localize(catalog: Catalog, msg: str, globals: dict[str, Callable[..., s
 def test_ns_localize(
     ns_catalog: Catalog, msg: str, globals: dict[str, Callable[..., str]]
 ):
-    assert ns_catalog.render(msg, globals=globals) == "Le chien fénéant"
+    assert ns_catalog.render(msg, {"globals": globals}) == "Le chien fénéant"
 
 
 @pytest.mark.parametrize(
@@ -142,6 +142,6 @@ def test_localize_attrs(
     ns_catalog: Catalog, msg: str, globals: dict[str, Callable[..., str]]
 ):
     assert (
-        ns_catalog.render(msg, globals=globals)
+        ns_catalog.render(msg, {"globals": globals})
         == '<div aria-label="Le chien fénéant"/>'
     )

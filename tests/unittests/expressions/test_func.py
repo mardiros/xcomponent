@@ -64,7 +64,7 @@ def functions(catalog: Catalog):
     ],
 )
 def test_call(catalog: Catalog, template: str):
-    assert catalog.render(template, a=1, b=2) == "2"
+    assert catalog.render(template, {"a": 1, "b": 2}) == "2"
 
 
 @pytest.mark.parametrize(
@@ -77,4 +77,4 @@ def test_call(catalog: Catalog, template: str):
     ],
 )
 def test_call_in_expression(catalog: Catalog, template: str, expected: str):
-    assert catalog.render(template, name="WORLD") == expected
+    assert catalog.render(template, params={"name": "WORLD"}) == expected

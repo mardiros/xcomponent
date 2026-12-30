@@ -220,4 +220,4 @@ def components(catalog: Catalog):
     ],
 )
 def test_if(catalog: Catalog, template: str, kwargs: dict[str, str], expected: str):
-    assert catalog.render(template, **kwargs) == expected
+    assert catalog.render(template, params=kwargs) == expected

@@ -214,5 +214,5 @@ def test_namespace(catalog: Catalog, doc: str, expected: str):
     ],
 )
 def test_namespace_params(catalog: Catalog, doc: str, params: Any, expected: str):
-    page = catalog.render(doc, **params)
+    page = catalog.render(doc, params)
     assert page == expected

@@ -23,7 +23,7 @@ def test_component():
     assert template.params == {"text": str}
 
     assert (
-        catalog.render("<H1 text='Hello'/>", {"foo": catalog}, {})
+        catalog.render("<H1 text='Hello'/>", namespaces={"foo": catalog})
         == '<h1 class="5xl">Hello</h1>'
     )
 

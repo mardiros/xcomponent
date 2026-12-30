@@ -132,12 +132,12 @@ def test_render_h2(catalog: Catalog):
 
 
 def test_render_none(catalog: Catalog):
-    assert catalog.render("<RenderNone value={val} />", val=None) == "<input/>"
+    assert catalog.render("<RenderNone value={val} />", {"val": None}) == "<input/>"
 
 
 def test_render_uuid(catalog: Catalog):
     assert (
-        catalog.render("<RenderUuid uuid={val} />", val=UUID(int=1))
+        catalog.render("<RenderUuid uuid={val} />", {"val": UUID(int=1)})
         == '<input value="00000000-0000-0000-0000-000000000001"/>'
     )
 

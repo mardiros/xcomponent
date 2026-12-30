@@ -35,6 +35,6 @@ def components(catalog: Catalog):
 
 def test_render_property(catalog: Catalog):
     soup_rendered = catalog.render(
-        "<DummyComponent dummy={dummy}/>", dummy=Dummy(model=Model(name="foobar"))
+        "<DummyComponent dummy={dummy}/>", {"dummy": Dummy(model=Model(name="foobar"))}
     )
     assert soup_rendered == "<div>foobar</div>"

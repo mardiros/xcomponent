@@ -7,7 +7,7 @@ use pyo3::{
 };
 
 use crate::{
-    context::{Literal, LiteralKey, RenderContext},
+    context::{Literal, RenderContext},
     markup::{
         document::XDocument,
         parser::parse_document,
@@ -252,25 +252,27 @@ impl XNamespace {
         xdoc.root.to_html(py, &local_namespace, context)
     }
 
-    #[pyo3(signature = (template, namespaces, params))]
+    #[pyo3(signature = (template, namespaces, params=None, properties=None))]
     pub fn render<'py>(
         &self,
         py: Python<'py>,
         template: &str,
         namespaces: Bound<'py, PyDict>,
         params: Option<Bound<'py, PyDict>>,
+        properties: Option<Bound<'py, PyDict>>,
     ) -> PyResult<String> {
         let xdoc = parse_document(template, self.name())?;
         let mut context = RenderContext::new(namespaces)?;
         let params = params.unwrap_or(PyDict::new(py));
-        let props = params.call_method1("pop", ("properties", py.None()))?;
+        let props = properties.unwrap_or(PyDict::new(py));
 
-        if let Literal::Dict(d) = Literal::downcast(py, props)? {
+        if let Literal::Dict(d) = Literal::downcast(py, props.into_any())? {
             debug!("properties override found from params {:?}", d);
             context.set_override_properties(&d);
+        } else {
+            return Err(PyTypeError::new_err("properties mus be a dictionnary"));
         };
         context.push(py, params)?;
-
         self.render_doc(py, &xdoc, &mut context)
     }
 }

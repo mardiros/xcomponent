@@ -1,3 +1,11 @@
+## 0.17.0  -  2026-12-30
+
+* Breaking change: catalog.render has no more kwargs.
+  
+  Template parameters must be passed as a dictionnary.
+  namespace and properties is outside the parameters to avoid, to avoid any
+  conflicting names.
+
 ## 0.16.3  -  2026-12-30
 
 * Override properties values from the rendering context is now made using a propeties kwargs. 

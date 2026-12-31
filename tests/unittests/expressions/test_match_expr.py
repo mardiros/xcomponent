@@ -32,6 +32,7 @@ def MatchStmt(catalog: Catalog) -> Component:
                     "admin": <Haha/>
                     42: <EasterEgg/>
                     true: <TrustMe/>
+                    null: {"yolo"}
                     "expression inside": {
                         <>
                             <Haha/>
@@ -81,6 +82,11 @@ def MatchStmt(catalog: Catalog) -> Component:
         ),
         pytest.param(
             None,
+            "yolo",
+            id="null",
+        ),
+        pytest.param(
+            object(),
             "<p>Forbiden</p>",
             id="wildcard",
         ),

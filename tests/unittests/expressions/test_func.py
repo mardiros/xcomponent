@@ -21,6 +21,12 @@ def functions(catalog: Catalog):
     def upper(s: str):
         return s.upper()
 
+    @catalog.function
+    def nullish(s: str | None):
+        if s is None:
+            return "2"
+        return "0"
+
     @catalog.component
     def FuncCall(a: int, b: int) -> str:
         return """<>{max(a, b)}</>"""
@@ -36,6 +42,10 @@ def functions(catalog: Catalog):
     @catalog.component
     def FuncCall4(a: int, b: int) -> str:
         return """<>{my_max(i=a, j=b)}</>"""
+
+    @catalog.component
+    def FuncCall5(a: int, b: int) -> str:
+        return """<>{nullish(null)}</>"""
 
     @catalog.component
     def HelloWorld(name: str) -> str:
@@ -61,6 +71,7 @@ def functions(catalog: Catalog):
         pytest.param("<FuncCall2 a={a} b={b}/>", id="funcname"),
         pytest.param("<FuncCall3 a={a} b={b}/>", id="renamed"),
         pytest.param("<FuncCall4 a={a} b={b}/>", id="kwargs"),
+        pytest.param("<FuncCall5 />", id="null"),
     ],
 )
 def test_call(catalog: Catalog, template: str):

@@ -42,6 +42,7 @@ fn parse_pattern(pair: Pair<Rule>) -> Result<Pattern, String> {
                     let value: bool = inner.as_str().parse().unwrap();
                     Ok(Pattern::Boolean(value))
                 }
+                Rule::null => Ok(Pattern::None),
                 Rule::normal_string => {
                     let value = inner.as_str();
                     let vstr = value[1..value.len() - 1].to_string();
@@ -245,6 +246,12 @@ fn parse_expression_token(pair: Pair<Rule>) -> Result<ExpressionToken, String> {
             debug!("Pushing boolean {}", value);
             Ok(ExpressionToken::Boolean(value))
         }
+
+        Rule::null => {
+            debug!("Pushing none");
+            Ok(ExpressionToken::None)
+        }
+
         Rule::dedent_string => {
             let value = pair.as_str();
             let mut vstr = value[3..value.len() - 3].to_string();

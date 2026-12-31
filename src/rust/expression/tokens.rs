@@ -152,6 +152,7 @@ pub enum Pattern {
     String(String),
     Integer(isize),
     Boolean(bool),
+    None,
     // Ident(String),
     Or(Vec<Pattern>),
 }
@@ -168,6 +169,7 @@ impl std::fmt::Display for Pattern {
             }
             Pattern::String(val) => write!(f, "{:?}", val),
             Pattern::Integer(val) => write!(f, "{:?}", val),
+            Pattern::None => write!(f, "null"),
             Pattern::Or(patterns) => {
                 for (i, pattern) in patterns.iter().enumerate() {
                     if i > 0 {
@@ -219,6 +221,7 @@ pub enum ExpressionToken {
     String(String),
     Integer(isize),
     Boolean(bool),
+    None,
     XNode(XNode),
     PostfixOp(PostfixOp),
     BlockExpression(Vec<ExpressionToken>),
@@ -266,6 +269,7 @@ impl std::fmt::Display for ExpressionToken {
             // ExpressionToken::Uuid(value) => write!(f, "\"{}\"", value),
             ExpressionToken::Integer(value) => write!(f, "{}", value),
             ExpressionToken::Boolean(value) => write!(f, "{}", value),
+            ExpressionToken::None => write!(f, "None"),
             ExpressionToken::XNode(n) => write!(f, "{}", n),
             ExpressionToken::PostfixOp(op) => match op {
                 PostfixOp::Field(field) => write!(f, ".{}", field),

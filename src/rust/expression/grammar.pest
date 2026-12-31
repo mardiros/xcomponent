@@ -24,19 +24,19 @@ call_arg  = _{ kw_arg | pos_arg }
 pos_arg   =  { expression }
 kw_arg    =  { ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
-// none = { "None" }
-
 literal = _{
     string
   | integer
-  | boolean // | none
+  | boolean
+  | null
 }
 
 primary = _{ "(" ~ expression ~ ")" | component | literal | ident }
 
 operator = { "not" ~ whitespace+ ~ "in" | "+" | "-" | "*" | "/" | "and" | "or" | "in" | "==" | "!=" | ">=" | "<=" | ">" | "<" }
 
-boolean       =  { "true" | "false" }
+boolean = @{ ("true" | "false") ~ !(ASCII_ALPHANUMERIC | "_") }
+null    = @{ "null" ~ !(ASCII_ALPHANUMERIC | "_") }
 integer       = @{ (ASCII_DIGIT | "_")+ }
 dedent_string = @{
     "\"\"\"" ~ (escape_sequence | !("\"\"\"" | "\\") ~ ANY)* ~ "\"\"\""
@@ -48,7 +48,10 @@ normal_string = @{
 }
 string        = _{ dedent_string | normal_string }
 
-keyword        = { "for" | "in" | "if" | "else" | "match" | "not" | "and" | "or" | "let" }
+keyword = @{
+    ("for" | "in" | "if" | "else" | "match" | "not" | "and" | "or" | "let")
+    ~ !(ASCII_ALPHANUMERIC | "_")
+}
 keyword_spaced = { keyword ~ (whitespace+ | ".") }
 
 ident     =  { !keyword_spaced ~ ident_raw }
@@ -57,35 +60,26 @@ ident_raw = _{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_")* }
 whitespace      = _{ " " | "\t" | "\n" | "\r" | comment_expression }
 escape_sequence =  { "\\" ~ ("\"" | "'" | "\\" | "n" | "t" | "r") }
 
-
 if_condition  = _{ "if " ~ whitespace* ~ "(" ~ whitespace* ~ binary_expression ~ whitespace* ~ ")" ~ whitespace* }
-if_body = _{ block_expression | fragment_expression_markup }
-else_body = _{ whitespace* ~ ("else" ~ whitespace+ ~ if_body)+}
+if_body       = _{ block_expression | fragment_expression_markup }
+else_body     = _{ whitespace* ~ ("else" ~ whitespace+ ~ if_body)+ }
 if_expression =  { if_condition ~ if_body ~ else_body? }
 
-
-for_pattern = { tuple_pattern | ident }
+for_pattern   = { tuple_pattern | ident }
 tuple_pattern = {
-    "[" ~ whitespace*
-    ~ for_pattern ~ (whitespace* ~ "," ~ whitespace* ~ for_pattern)*
-    ~ whitespace* ~ "]"
+    "[" ~ whitespace* ~ for_pattern ~ (whitespace* ~ "," ~ whitespace* ~ for_pattern)* ~ whitespace* ~ "]"
 }
 
 for_condition = _{
-    "for" ~ whitespace+ ~ "(" ~ whitespace*
-    ~ for_pattern
-    ~ whitespace+ ~ "in" ~ whitespace+
-    ~ expression
-    ~ whitespace* ~ ")" ~ whitespace*
+    "for" ~ whitespace+ ~ "(" ~ whitespace* ~ for_pattern ~ whitespace+ ~ "in" ~ whitespace+ ~ expression ~ whitespace* ~ ")" ~ whitespace*
 }
 
-
-for_body = _{ block_expression | fragment_expression_markup }
-for_expression =  { for_condition ~ for_body}
+for_body       = _{ block_expression | fragment_expression_markup }
+for_expression =  { for_condition ~ for_body }
 
 let_expression = { "let" ~ whitespace+ ~ ident ~ whitespace* ~ "=" ~ whitespace* ~ expression }
 
-fragment_expression_markup       = { markup_open_fragment ~ markup_node* ~ markup_close_fragment }
+fragment_expression_markup = { markup_open_fragment ~ markup_node* ~ markup_close_fragment }
 
 markup_block   = _{ whitespace* ~ component ~ whitespace* }
 match_arm_body = _{ block_expression | markup_block }
@@ -129,7 +123,7 @@ markup_attribute  = _{ markup_attr_name ~ ("=" ~ markup_attr_value)? }
 markup_comment    = _{ "<!--" ~ (!"-->" ~ ANY)* ~ "-->" }
 markup_expression = _{ "{" ~ whitespace* ~ expression ~ whitespace* ~ "}" }
 
-markup_tag_name          = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
+markup_tag_name = @{ ASCII_ALPHANUMERIC ~ (ASCII_ALPHANUMERIC | "_")* }
 
 markup_attr_name                  = @{ (ASCII_ALPHA | "_") ~ (ASCII_ALPHANUMERIC | "_" | "-" | ":" | ".")* }
 markup_attr_value                 = @{ markup_string_literal_quote | markup_string_literal_doublequote | markup_expression }

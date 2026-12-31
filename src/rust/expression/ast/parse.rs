@@ -14,7 +14,7 @@ use crate::expression::{
 fn token_pattern_to_ast(pattern: &Pattern) -> Result<ASTPattern, PyErr> {
     match pattern {
         Pattern::Wildcard => Ok(ASTPattern::Wildcard),
-
+        Pattern::None => Ok(ASTPattern::Literal(Literal::None(()))),
         Pattern::Boolean(value) => Ok(ASTPattern::Literal(Literal::Bool(value.clone()))),
         Pattern::Integer(value) => Ok(ASTPattern::Literal(Literal::Int(value.clone()))),
         Pattern::String(value) => Ok(ASTPattern::Literal(Literal::Str(value.clone()))),
@@ -64,6 +64,7 @@ pub fn token_to_ast(tok: &ExpressionToken, min_prec: u8) -> Result<AST, PyErr> {
         ExpressionToken::String(s) => Ok(AST::Literal(Literal::Str(s.to_string()))),
         // ExpressionToken::Uuid(s) => Ok(AST::Literal(Literal::Uuid(s.to_string()))),
         ExpressionToken::Boolean(b) => Ok(AST::Literal(Literal::Bool(b.clone()))),
+        ExpressionToken::None => Ok(AST::Literal(Literal::None(()))),
         ExpressionToken::Integer(n) => Ok(AST::Literal(Literal::Int(n.clone()))),
         ExpressionToken::Ident(ident) => Ok(AST::Variable(ident.to_string())),
         ExpressionToken::XNode(n) => Ok(AST::Literal(Literal::XNode(n.clone()))),

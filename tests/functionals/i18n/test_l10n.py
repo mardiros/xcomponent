@@ -1,63 +1,87 @@
-from collections.abc import Callable
-from pathlib import Path
-
 import pytest
-from fastlife import Configurator, Settings, x_component
-from fastlife.service.translations import Localizer
+from fastapi import Request as FastApiRequest
+from fastlife import (
+    Configurator,
+    GenericRequest,
+    Request,
+    Settings,
+    XTemplate,
+    x_component,
+)
+from fastlife.adapters.xcomponent.renderer import XTemplateRenderer
 from xcomponent import Catalog
-
-
-@pytest.fixture
-def globals():
-    lczr = Localizer()
-    with (Path(__file__).parent / "fr.mo").open("rb") as buf:
-        lczr.register("mydomain", buf)
-    return lczr.as_dict()
 
 
 @x_component(namespace="lib")
 def Gettext():
-    return """<>{globals.gettext('The lazy dog')}</>"""
+    return """
+    from fastlife import i18n;
+    <>{
+        i18n.gettext('The lazy dog')
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Dgettext():
-    return """<>{globals.dgettext('mydomain', 'The lazy dog')}</>"""
+    return """
+    from fastlife import i18n;
+    <>{
+        i18n.dgettext('mydomain', 'The lazy dog')
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Ngettext():
-    return """<>{globals.ngettext('The lazy dog', 'The lazy dogs', 1)}</>"""
+    return """
+    from fastlife import i18n;
+    <>{
+        i18n.ngettext('The lazy dog', 'The lazy dogs', 1)
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Dngettext():
     return """
-        <>{globals.dngettext('mydomain', 'The lazy dog', 'The lazy dogs', 1)}</>
-        """
+    from fastlife import i18n;
+    <>{
+        i18n.dngettext('mydomain', 'The lazy dog', 'The lazy dogs', 1)
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Pgettext():
-    return """<>{globals.pgettext('animal', 'The lazy dog')}</>"""
+    return """
+    from fastlife import i18n;
+    <>{
+        i18n.pgettext('animal', 'The lazy dog')
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Dpgettext():
-    return """<>{globals.dpgettext('mydomain', 'animal', 'The lazy dog')}</>"""
+    return """
+    from fastlife import i18n;
+    <>{
+        i18n.dpgettext('mydomain', 'animal', 'The lazy dog')
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Npgettext():
-    return """<>{globals.npgettext('animal', 'The lazy dog', 'The lazy dogs', 1)}</>"""
+    return """
+    from fastlife import i18n;
+    <>{
+        i18n.npgettext('animal', 'The lazy dog', 'The lazy dogs', 1)
+    }</>"""
 
 
 @x_component(namespace="lib")
 def Dnpgettext():
     return """
+        from fastlife import i18n;
         <>
             {
-                globals.dnpgettext(
+                i18n.dnpgettext(
                     'mydomain',
                     'animal',
                     'The lazy dog',
@@ -71,8 +95,9 @@ def Dnpgettext():
 @x_component(namespace="app")
 def App():
     return """
+    from lib import Gettext;
     <>
-        <lib:Gettext/>
+        <Gettext/>
     </>
     """
 
@@ -80,31 +105,57 @@ def App():
 @x_component(namespace="app")
 def AppAttribute():
     return """
+    from fastlife import i18n;
     <>
-        <div aria-label={globals.pgettext("aria-label", "The lazy dog")}/>
+        <div aria-label={i18n.pgettext("aria-label", "The lazy dog")}/>
     </>
     """
 
 
-@pytest.fixture
-def catalogs() -> dict[str, Catalog]:
+@pytest.fixture(scope="module")
+def config() -> Configurator:
     config = Configurator(Settings())
+    config.set_locale_negociator(lambda r: "fr")
+    config.include("fastlife.adapters.xcomponent.renderer")
     config.include(".")
-    return config.build_catalogs()
+    config.add_translation_dirs("tests.functionals:i18n")
+    return config
 
 
-@pytest.fixture
-def catalog(catalogs: dict[str, Catalog]) -> Catalog:
-    return catalogs["lib"]
+@pytest.fixture(scope="module")
+def catalog(config: Configurator) -> Catalog:
+    return config.build_catalog()
 
 
-@pytest.fixture
-def ns_catalog(catalogs: dict[str, Catalog]) -> Catalog:
-    return catalogs["app"]
+@pytest.fixture()
+def dummy_request(config: Configurator) -> Request:
+    scope = {
+        "type": "http",
+        "headers": [("user-agent", "Mozilla/5.0"), ("accept", "text/html")],
+        "query_string": b"",
+        "scheme": "http",
+        "server": ("testserver", 80),
+        "path": "/",
+        # "app": app,
+    }
+    req = GenericRequest(
+        config.registry,
+        FastApiRequest(scope),
+    )
+    req.csrf_token.value = "CsRfT"
+    return req
+
+
+@pytest.fixture()
+def renderer(catalog: Catalog, dummy_request: Request) -> XTemplateRenderer:
+    return XTemplateRenderer(
+        dummy_request,
+        catalog,
+    )
 
 
 @pytest.mark.parametrize(
-    "msg",
+    "tpl",
     [
         pytest.param("<Gettext/>", id="gettext"),
         pytest.param("<Dgettext/>", id="dgettext"),
@@ -116,32 +167,40 @@ def ns_catalog(catalogs: dict[str, Catalog]) -> Catalog:
         pytest.param("<Dnpgettext/>", id="dnpgettext"),
     ],
 )
-def test_localize(catalog: Catalog, msg: str, globals: dict[str, Callable[..., str]]):
-    assert catalog.render(msg, {"globals": globals}) == "Le chien fénéant"
+def test_localize(renderer: XTemplateRenderer, tpl: str):
+
+    class Page(XTemplate):
+        namespace = "lib"
+        template = tpl
+
+    assert renderer.render_template(Page()) == "Le chien fénéant"
 
 
 @pytest.mark.parametrize(
-    "msg",
+    "tpl",
     [
         pytest.param("<App/>", id="gettext"),
     ],
 )
-def test_ns_localize(
-    ns_catalog: Catalog, msg: str, globals: dict[str, Callable[..., str]]
-):
-    assert ns_catalog.render(msg, {"globals": globals}) == "Le chien fénéant"
+def test_localize_for_ns(renderer: XTemplateRenderer, tpl: str):
+
+    class Page(XTemplate):
+        namespace = "app"
+        template = tpl
+
+    assert renderer.render_template(Page()) == "Le chien fénéant"
 
 
 @pytest.mark.parametrize(
-    "msg",
+    "tpl",
     [
         pytest.param("<AppAttribute/>", id="pgettext"),
     ],
 )
-def test_localize_attrs(
-    ns_catalog: Catalog, msg: str, globals: dict[str, Callable[..., str]]
-):
-    assert (
-        ns_catalog.render(msg, {"globals": globals})
-        == '<div aria-label="Le chien fénéant"/>'
-    )
+def test_localize_attrs(renderer: XTemplateRenderer, tpl: str):
+
+    class Page(XTemplate):
+        namespace = "app"
+        template = tpl
+
+    assert renderer.render_template(Page()) == '<div aria-label="Le chien fénéant"/>'

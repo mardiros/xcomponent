@@ -1,3 +1,8 @@
+## 0.17.1  -  2026-12-31
+
+* Fix expression grammar bug for ident that are named with a reserved word (keyword, null, true or false).
+* Add `null` value in the expression grammar to send explicit None values in python functions. 
+
 ## 0.17.0  -  2026-12-30
 
 * Breaking change: catalog.render has no more kwargs.

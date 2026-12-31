@@ -273,7 +273,8 @@ Boolean values are `true` and `false`, like in JavaScript, Rust, and many langua
 except Python.
 
 None value is render has an empty string for a XNode, and is used to remove
-the rendering of tag attributes.
+the rendering of tag attributes. The reserved word in the expression grammar
+is `null` nor this type.
 
 ### Functions
 

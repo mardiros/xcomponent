@@ -47,3 +47,7 @@ jobs:
       - name: "Run unit tests"
         run: |
           uv run pytest -sxv tests/unittests
+
+      - name: "Run functional tests"
+        run: |
+          uv run pytest -sxv tests/functionals
